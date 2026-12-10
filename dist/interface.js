@@ -6,7 +6,7 @@ if (masthead) {
   new ResizeObserver(setHeaderSize).observe(masthead);
   const agents = document.querySelector('#agents');
   const agentsLink = masthead.querySelector('.nav-agents');
-  const home = masthead.querySelector('.brand');
+  const home = masthead.querySelector('.nav-home');
   if (agents && agentsLink && home) {
     let pending = false;
     const update = () => {

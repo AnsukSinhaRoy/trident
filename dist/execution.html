@@ -17,25 +17,25 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <a class="brand" href="./" aria-label="Trident research home"><span class="mark" aria-hidden="true"></span>Trident</a>
-      <nav aria-label="Main"><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html" aria-current="page">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav>
+      <a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a>
+      <nav aria-label="Main"><a class="nav-home" href="./">Home</a><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html" aria-current="page">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav>
     </div>
   </header>
   <main id="main">
     <section class="execution-hero" aria-labelledby="execution-title"><div class="wrap execution-hero-inner">
-      <div><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">Deployed on 7 September 2026, Trident 1 makes automated decisions in real time as NIFTY and BANK NIFTY option ticks arrive during market hours. Orders are evaluated through a simulated execution model.</p></div>
-      <div class="actions"><a class="text-link method-crosslink" href="performance.html">Performance analysis</a><a class="button primary" href="#ledger"><span class="button-accent" aria-hidden="true"></span>Jump to the ledger</a></div>
+      <div><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">Trident 1 has run on live NIFTY and BANK NIFTY option ticks since 7 September 2026. This page describes how its paper-trading orders are filled and charged.</p></div>
+      <div class="actions"><a class="button primary" href="#ledger"><span class="button-accent" aria-hidden="true"></span>View trade ledger</a></div>
     </div></section>
 
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
       <section class="research-workflow" id="research-workflow" aria-labelledby="workflow-title">
-        <header class="section-heading"><p class="kicker">Agent development</p><h2 id="workflow-title">Development and evaluation</h2><p>Trident 1 is the first prototype in an independent research effort focused on reliable decision-making, options selection and risk management.</p></header>
+        <header class="section-heading"><p class="kicker">Agent development</p><h2 id="workflow-title">Development and evaluation</h2><p>The work covers trading decisions, options selection and risk management. Trident 1 is the first prototype.</p></header>
         <div class="workflow-grid">
           <article class="model-card workflow-card"><span class="workflow-index">01 / Research</span><h3>Historical data</h3><p>A dedicated research stack supports experiments on historical market data from 2021 to September 2026. These observations were used to formulate and test trading hypotheses before deployment.</p></article>
-          <article class="model-card workflow-card"><span class="workflow-index">02 / Development</span><h3>Agent design</h3><p>Selected hypotheses are translated into automated decision rules. The research considers opportunity identification, options contract selection, risk and execution costs.</p></article>
-          <article class="model-card workflow-card"><span class="workflow-index">03 / Evaluation</span><h3>Real-time operation</h3><p>On 7 September 2026, the agent was deployed against live market data for ongoing evaluation during market hours. Decisions are generated in real time, with fills and trading costs evaluated in a simulated execution environment.</p></article>
+          <article class="model-card workflow-card"><span class="workflow-index">02 / Development</span><h3>Agent design</h3><p>Trading hypotheses are tested and implemented as automated rules for identifying opportunities, selecting contracts and managing risk and costs.</p></article>
+          <article class="model-card workflow-card"><span class="workflow-index">03 / Evaluation</span><h3>Real-time operation</h3><p>Since 7 September 2026, the agent has made decisions during market hours using live data. Fills and charges are simulated.</p></article>
         </div>
-        <p class="archive-note">The published performance record begins on 7 September 2026 and includes historical tick replays and real-time paper-trading sessions. The underlying strategy logic, data acquisition and infrastructure remain private. This site documents the research outcomes and the assumptions used to evaluate execution.</p>
+        <p class="archive-note">The record starts on 7 September 2026 and includes historical tick replays and real-time paper trading. Strategy logic, data acquisition and infrastructure are private; execution assumptions and results are published here.</p>
       </section>
       <div class="session-panel" data-reveal>
         <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. Its decisions and paper fills happen during the session. Closing NAV is published after the close.</p></div>
@@ -82,6 +82,6 @@
     <div class="dialog-heading"><div><p class="kicker">Trident 1 · Trade record</p><h2 id="trade-dialog-title">Trade details</h2><p class="trade-date" id="trade-dialog-date"></p></div><form method="dialog"><button class="icon-button dialog-close" type="submit" aria-label="Close trade details" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
     <div class="dialog-body" id="trade-details"></div><div class="dialog-footer"><span>Simulated execution · INR</span><form method="dialog"><button class="button secondary" type="submit">Done</button></form></div>
   </dialog>
-  <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trident</a><p>Independent research · Paper trading only</p><a class="footer-about" href="about.html">About the creator</a></div></footer>
+  <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trident</a><p>Independent research · Paper trading only</p></div></footer>
 </body>
 </html>
