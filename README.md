@@ -60,4 +60,4 @@ Trident is an ongoing independent research effort. Its published performance is 
 
 ## Creator
 
-**Anshuk Sinha Roy** · [LinkedIn](https://www.linkedin.com/in/anshuksinharoy)
+**Ansuk Sinha Roy** · [LinkedIn](https://www.linkedin.com/in/ansuksinharoy)

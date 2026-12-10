@@ -63,7 +63,7 @@ import { calculatePerformance } from './metrics.mjs';
   }
 
   function renderOverview() {
-    document.querySelector('#results-period').textContent = 'Real-time market evaluation since deployment.';
+    document.querySelector('#results-period').textContent = 'Paper-trading results since deployment.';
     document.querySelector('#chart-period').textContent = `Updated through ${dated.format(new Date(profile.daily.at(-1).day))} · ${profile.daily.length} sessions`;
     document.querySelector('#chart-value').textContent = rupees.format(startingCapital + profile.net);
     document.querySelector('#chart-caption').textContent = `Starting NAV ${cash(startingCapital)}`;
@@ -98,7 +98,7 @@ import { calculatePerformance } from './metrics.mjs';
     const active = sessionHours && age >= 0 && age < 5 * 60_000;
     const stamp = document.querySelector('#deployment-stamp');
     stamp.classList.toggle('is-active', active);
-    document.querySelector('#deployment-detail').textContent = active ? 'Live session confirmed' : 'Market-hours evaluation';
+    document.querySelector('#deployment-detail').textContent = active ? 'Live session confirmed' : 'Market-hours operation';
     status.hidden = !sessionHours;
     status.textContent = active
       ? 'Trident 1 is running in the background. NAV updates after market close.'

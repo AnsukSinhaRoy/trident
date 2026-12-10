@@ -18,8 +18,8 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <a class="brand" href="./" aria-label="Trident research home" aria-current="page"><span class="mark" aria-hidden="true"></span>Trident</a>
-      <nav aria-label="Main"><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav>
+      <a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a>
+      <nav aria-label="Main"><a class="nav-home" href="./" aria-current="page">Home</a><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav>
     </div>
   </header>
 
@@ -30,7 +30,7 @@
           <p class="kicker">Fully automated options trading agent</p>
           <h1 id="hero-title">Trident<span class="hero-period" aria-hidden="true">.</span></h1>
           <p class="hero-lede">A trading agent for NIFTY and BANK&nbsp;NIFTY options.</p>
-          <div class="actions"><a class="button primary" href="#results">Explore results <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="button hero-secondary" href="#agents">Explore agents</a></div>
+          <div class="actions"><a class="button primary" href="#results">View results <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a class="button hero-secondary" href="#agents">View agents</a></div>
         </div>
       </div>
       <div class="hero-art observatory-art" role="img" aria-label="Conceptual visualization of a decision engine analyzing flowing market signals. Candlesticks are illustrative, not live market quotes.">
@@ -43,7 +43,7 @@
 
     <section class="section performance-section" id="results" aria-labelledby="results-title">
       <div class="wrap">
-        <header class="section-heading split" data-reveal><div><p class="kicker">Trident 1 · Paper trading</p><h2 id="results-title">Performance</h2><p id="results-period">Real-time market evaluation since deployment.</p><p class="result-basis">Simulated execution · Historical replays and real-time paper trading</p></div><div class="deployment-stamp" id="deployment-stamp"><span class="deployment-indicator" aria-hidden="true"></span><div><span class="deployment-label">Running since</span><time datetime="2026-09-07">7 September 2026</time><span class="deployment-detail" id="deployment-detail">Market-hours evaluation</span></div></div></header>
+        <header class="section-heading split" data-reveal><div><p class="kicker">Trident 1 · Paper trading</p><h2 id="results-title">Performance</h2><p id="results-period">Paper-trading results since deployment.</p><p class="result-basis">Historical tick replays and real-time paper trading</p></div><div class="deployment-stamp" id="deployment-stamp"><span class="deployment-indicator" aria-hidden="true"></span><div><span class="deployment-label">Running since</span><time datetime="2026-09-07">7 September 2026</time><span class="deployment-detail" id="deployment-detail">Market-hours operation</span></div></div></header>
         <p class="update-note" id="update-status" role="status" hidden></p>
         <div class="result-grid" data-reveal>
           <figure class="chart-card" aria-labelledby="chart-title">
@@ -57,22 +57,22 @@
         <dl class="metric-grid" id="metrics" data-reveal></dl>
         <p class="section-note" id="metrics-note"></p>
         <div class="performance-analysis-cta" data-reveal>
-          <div class="performance-analysis-copy"><p class="kicker">Performance analysis</p><h3>Trade-level statistics</h3><p>Daily P&amp;L, sensitivity, expectancy and holding periods.</p></div>
+          <div class="performance-analysis-copy"><p class="kicker">Performance analysis</p><h3>Detailed performance</h3><p>Daily P&amp;L, sensitivity, expectancy and holding periods.</p></div>
           <a class="button primary analysis-cta-button" href="performance.html">View performance analysis <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
         </div>
-        <p class="research-notice">The performance archive begins on the deployment date and includes historical tick replays alongside real-time paper-trading sessions. Execution is modeled using incoming market data, order-book liquidity, latency, partial fills and slippage. Brokerage, taxes and exchange charges are deducted from gross P&amp;L to calculate net results. These are simulated trading results, not actual brokerage fills or live-account returns.</p>
+        <p class="research-notice">The record includes historical tick replays and real-time paper trading. Simulated fills account for order-book liquidity, latency, partial fills and slippage. Net P&amp;L includes brokerage, taxes and exchange fees. No live-account returns are shown.</p>
       </div>
     </section>
     <section class="section agents-section" id="agents" aria-labelledby="agents-title">
       <div class="wrap">
         <header class="section-heading split" data-reveal><div><p class="kicker">Research portfolio</p><h2 id="agents-title">Agents</h2></div></header>
         <div class="agents-grid" data-reveal>
-          <article class="agent-card current-agent"><div class="agent-top"><span class="agent-index">01</span><span class="agent-status">First prototype</span></div><h3>Trident 1</h3><p>Automated trading in NIFTY and BANK NIFTY options, evaluated against live market data with simulated execution.</p><dl class="agent-facts"><div><dt>Deployed</dt><dd>7 Sep 2026</dd></div><div><dt>Evaluation</dt><dd>Paper trading</dd></div></dl><div class="agent-actions"><a class="text-link" href="performance.html">Performance analysis</a><a class="text-link" href="execution.html#ledger">Trade records</a></div></article>
+          <article class="agent-card current-agent"><div class="agent-top"><span class="agent-status">First prototype</span></div><h3>Trident 1</h3><p>An automated agent for NIFTY and BANK NIFTY options. It runs on live market data, with orders filled in simulation.</p><dl class="agent-facts"><div><dt>Deployed</dt><dd>7 Sep 2026</dd></div><div><dt>Evaluation</dt><dd>Paper trading</dd></div></dl><div class="agent-actions"><a class="text-link" href="execution.html#ledger">Trade records</a></div></article>
         </div>
-        <div class="creator-strip" data-reveal><div><p class="kicker">Creator</p><h3>Anshuk Sinha Roy</h3><p>Research Fellow · Indian Institute of Technology Kharagpur.</p></div><a class="text-link" href="about.html">About the creator</a></div>
+        <div class="creator-strip" data-reveal><div><p class="kicker">Creator</p><h3>Ansuk Sinha Roy</h3><p>Research Fellow · Indian Institute of Technology Kharagpur.</p></div><a class="text-link" href="about.html">About the creator</a></div>
       </div>
     </section>
   </main>
-  <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trident</a><p>Independent research · Paper trading only</p><a class="footer-about" href="about.html">About the creator</a></div></footer>
+  <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trident</a><p>Independent research · Paper trading only</p></div></footer>
 </body>
 </html>
