@@ -1,0 +1,34 @@
+/* Compact editorial headers. Only the main landing hero carries immersive animation. */
+:root .research-banner[data-banner=performance]{--banner-bg:#0b1422;--banner-mid:#12253a;--banner-glow:#233e59;--banner-accent:#a4d5f4;--banner-secondary:#bbd0e2;--banner-edge:#40576d}
+:root .research-banner[data-banner=methodology]{--banner-bg:#181519;--banner-mid:#30232a;--banner-glow:#53362b;--banner-accent:#f0c29a;--banner-secondary:#e2c8b7;--banner-edge:#705447}
+:root .research-banner[data-banner]{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 100% 20%,var(--banner-glow),transparent 62%),linear-gradient(110deg,var(--banner-bg),var(--banner-mid));color:#f5f6fa;border-bottom:1px solid var(--banner-edge)}
+:root .research-banner[data-banner]::before{content:none;animation:none}
+:root .research-banner .research-banner-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,260px);align-items:center;gap:clamp(20px,4vw,64px);padding-block:clamp(22px,2.5vw,36px);min-height:0}
+.research-banner-copy{min-width:0}
+:root .research-banner h1{font-size:clamp(1.85rem,3.3vw,3.25rem);line-height:1.08;letter-spacing:-.045em;font-weight:650;color:#f5f6fa;margin:7px 0 0}
+:root .research-banner h1 span,:root .research-banner .kicker{color:var(--banner-accent)}
+:root .research-banner .kicker{font-size:.69rem;line-height:1.45;letter-spacing:.09em;margin:0}
+:root .research-banner .hero-deck{color:#d1d9e2;max-width:76ch;line-height:1.55;font-size:clamp(.86rem,1.15vw,.98rem);margin:9px 0 0}
+.research-banner-meta{border-left:1px solid var(--banner-edge);padding-left:18px;margin:0;color:#e1e7ef;display:grid;gap:4px;font-size:.82rem;line-height:1.45;min-width:0}
+.research-banner-meta p{margin:0}.research-banner-meta .banner-meta-label{color:var(--banner-secondary);font-size:.66rem;letter-spacing:.075em;text-transform:uppercase;font-weight:650}
+:root .research-banner .banner-action{color:var(--banner-accent);display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:44px;font-size:.82rem;font-weight:650;text-decoration:none}
+:root .research-banner .banner-action:hover{text-decoration:underline;text-underline-offset:4px}
+.research-banner .banner-action:focus-visible{outline:2px solid var(--banner-accent);outline-offset:3px}
+@media(max-width:680px){:root .research-banner .research-banner-inner{grid-template-columns:1fr;gap:12px;padding-block:20px 12px}:root .research-banner h1{font-size:clamp(1.8rem,6.6vw,2.55rem)}:root .research-banner .hero-deck{margin-top:8px;font-size:.86rem}.research-banner-meta{border-left:0;border-top:1px solid var(--banner-edge);padding:10px 0 0;gap:2px}.research-banner-meta .banner-meta-label{font-size:.64rem}:root .research-banner .banner-action{min-height:44px}}
+
+/* Shared responsive content slots; both banners have identical outer dimensions.
+   The description and metadata retain room for wrapping, including at narrow widths. */
+:root .research-banner .research-banner-inner{box-sizing:border-box;align-items:center}
+:root .research-banner h1{min-block-size:1lh}
+:root .research-banner .hero-deck{min-block-size:1lh}
+.research-banner-meta>p:nth-child(2){min-block-size:1lh}
+@media (min-width:681px) and (max-width:1000px){
+  :root .research-banner .hero-deck{min-block-size:2lh}
+}
+@media (max-width:680px){
+  :root .research-banner .hero-deck{min-block-size:2lh}
+}
+@media (min-width:560px) and (max-width:680px){
+  :root .research-banner .hero-deck{min-block-size:1lh}
+}
+@media(max-width:359px){:root .research-banner h1{min-block-size:2lh}}

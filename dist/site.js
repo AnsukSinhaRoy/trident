@@ -365,7 +365,6 @@ import { calculatePerformance } from './metrics.mjs';
       showDay(Math.max(1, Math.min(last, index)), true);
     });
     new ResizeObserver(()=>{draw();positionTooltip();}).observe(canvas);
-    addEventListener('trident:theme',()=>{draw();positionTooltip();});
   }
 
   if (canvas) new IntersectionObserver(([entry], observer) => {
