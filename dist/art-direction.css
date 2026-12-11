@@ -3,7 +3,46 @@
 body,body *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}button,button *,nav,nav *,canvas,.hero-art,.hero-art *{-webkit-user-select:none;user-select:none} 
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
-.observatory-home .hero{background:radial-gradient(ellipse at 73% 47%,#07101c 0%,#03060b 48%,#020305 85%)}
+.observatory-home .hero {
+  --hero-glow-x: 74%;
+  --hero-glow-y: 41%;
+  --hero-accent: #08161c;
+}
+.observatory-home .hero,
+.observatory-home .hero::before,
+.observatory-home .hero::after {
+  background:
+    radial-gradient(ellipse 55% 88% at var(--hero-glow-x) var(--hero-glow-y), #080f1b, #040911 36%, transparent 74%),
+    radial-gradient(ellipse 44% 75% at 91% 83%, var(--hero-accent), transparent 76%),
+    #020306;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .observatory-home .hero::before,
+  .observatory-home .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .observatory-home .hero::before {
+    --hero-accent: #1a110e;
+    animation: hero-copper-wash 30s ease-in-out infinite;
+  }
+  .observatory-home .hero::after {
+    --hero-accent: #120d1b;
+    animation: hero-plum-wash 30s ease-in-out infinite;
+  }
+  @keyframes hero-copper-wash {
+    0%, 17%, 72%, 100% { opacity: 0; }
+    31%, 65% { opacity: 1; }
+  }
+  @keyframes hero-plum-wash {
+    0%, 50%, 100% { opacity: 0; }
+    65%, 86% { opacity: 1; }
+  }
+}
 .observatory-home .observatory-art canvas{filter:brightness(1.13) contrast(1.035)}
 /* Let the phone hero overlap its artwork without resizing the animation canvas. */
 @media (max-width: 760px) {
@@ -30,6 +69,8 @@ html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
 }
 .observatory-home .engine-label{color:#f2f8ff}.observatory-home .engine-label svg{filter:drop-shadow(0 0 7px #8dd6ff90)}
 @media(hover:hover) and (pointer:fine){.agent-card.current-agent,.about-panel,.model-card{transition:transform 220ms cubic-bezier(.2,.75,.25,1),border-color 180ms,box-shadow 220ms}.agent-card.current-agent:hover,.about-panel:hover,.model-card:hover{transform:translateY(-3px);border-color:var(--bronze)}}
-@media(max-width:900px){.observatory-home .hero{background:radial-gradient(ellipse at 50% 49%,#07101c,#03060b 48%,#020305 85%)}}
+@media (max-width: 900px) {
+  .observatory-home .hero { --hero-glow-x: 49%; --hero-glow-y: 54%; }
+}
 .research-flash .engine-label{animation:research-pulse 700ms ease-out}.research-flash .brand .mark{animation:research-pulse 700ms ease-out}@keyframes research-pulse{0%,100%{filter:none}45%{filter:drop-shadow(0 0 10px #92d8ff)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.research-flash .engine-label,.research-flash .brand .mark{animation:none!important}.agent-card.current-agent,.about-panel,.model-card{transition:none!important;transform:none!important}}
