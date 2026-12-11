@@ -161,7 +161,7 @@ import { calculatePerformance } from './metrics.mjs';
       rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees),
       rupees.format(profile.net), rupees.format(startingCapital + profile.net),
     ]);
-    document.querySelector('#reference-return').textContent = `${fixed(100 * profile.net / startingCapital, '%')} reference return ${duration(profile.daily)}`;
+    document.querySelector('#reference-return').textContent = `${fixed(100 * profile.net / startingCapital, '%')} returns ${duration(profile.daily)}`;
     fillStats('#metrics', [
       profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino), cash(profile.drawdown),
       fixed(profile.profitFactor, '×'), fixed(profile.winRate == null ? null : profile.winRate * 100, '%'),

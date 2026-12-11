@@ -45,7 +45,7 @@
           <article class="model-card workflow-card"><span class="workflow-index">02 / Development</span><h3>Agent design</h3><p>Trading hypotheses are tested and implemented as automated rules for identifying opportunities, selecting contracts and managing risk and costs.</p></article>
           <article class="model-card workflow-card"><span class="workflow-index">03 / Evaluation</span><h3>Real-time operation</h3><p>Since 7 September 2026, the agent has made decisions during market hours using live data. Fills and charges are simulated.</p></article>
         </div>
-        <p class="archive-note">The record starts on 7 September 2026. Trident publishes execution assumptions and results while keeping strategy logic, data acquisition and infrastructure private.</p>
+        <p class="archive-note">The performance record starts on 7 September 2026 and uses recorded market ticks replayed with the execution rules below. Trident publishes execution assumptions and results while keeping strategy logic, data acquisition and infrastructure private.</p>
       </section>
       <div class="session-panel" data-reveal>
         <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. It makes decisions and simulates fills during the session. Closing NAV is published after the close.</p></div>
@@ -54,8 +54,8 @@
       <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">Order execution</h2><p>Trident 1 ranks eligible options, submits an entry or exit for the selected contract, and evaluates each incoming tick against the fill rules.</p></header>
       <div class="methods-grid" data-reveal>
         <article class="model-card"><h3>Timing</h3>
-          <p>Each order carries its decision timestamp. The model adds a <strong>250 ms latency floor</strong> and looks for a fresh order-book update for that contract at or after the eligible time.</p>
-          <p>The decision tick cannot fill its own order. An order also waits if the book has no executable quote on the opposite side or the quotes are crossed.</p>
+          <p>The agent evaluates each index tick. The model assumes an order reaches the exchange <strong>50 ms after the decision</strong>. It uses the latest order-book update for that contract received after the decision and by the time the order arrives.</p>
+          <p>If no update arrives in that window, the order waits for the next snapshot. It also waits if the book has no executable quote on the opposite side or the quotes are crossed.</p>
         </article>
         <article class="model-card"><h3>Liquidity</h3>
           <p>Buys consume asks from the lowest price up. Sells consume bids from the highest price down. The fill model can walk up to <strong>30 displayed levels</strong> and weights the execution price by the quantity taken at each level.</p>
@@ -67,7 +67,7 @@
           <p>Positive values are execution costs. Gross profit already reflects the fill prices, including any slippage.</p>
         </article>
       </div>
-      <p class="archive-note">The same fill rules apply to historical replays and live market data. The ledger shows simulated executions.</p>
+      <p class="archive-note">The same fill rules apply to historical replays and live market data. The ledger shows simulated executions. Individual fill charges and trade totals are rounded separately.</p>
       <section class="cost-panel" aria-labelledby="cost-title" data-reveal>
         <div class="cost-band"><div><h3 id="cost-title">How charges are modeled</h3><p>Premium turnover is fill price × filled units. The model sums the charges on entry and exit fills, then deducts them from gross profit to get net profit.</p></div><div><span class="cost-label">Modeled charges</span><strong id="cost-total"></strong></div></div>
         <dl class="cost-rules">
