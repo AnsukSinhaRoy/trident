@@ -141,10 +141,12 @@ import { calculatePerformance } from './metrics.mjs';
     ctx.font = '12px Segoe UI, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#526578';
+    const palette = getComputedStyle(document.documentElement);
+    const chartColor = name => palette.getPropertyValue(name).trim();
+    ctx.fillStyle = chartColor('--muted');
     ctx.lineWidth = 1;
     for (let tick = low; tick <= high; tick += step) {
-      ctx.strokeStyle = '#dce4ec';
+      ctx.strokeStyle = chartColor('--line');
       ctx.beginPath();
       ctx.moveTo(left, y(tick) + 0.5);
       ctx.lineTo(right, y(tick) + 0.5);
@@ -161,7 +163,7 @@ import { calculatePerformance } from './metrics.mjs';
     ctx.save();
     if (navAnimation < 1) { ctx.beginPath(); ctx.rect(left-4,0,(right-left+8)*navAnimation,height); ctx.clip(); }
     const fill = ctx.createLinearGradient(0, top, 0, bottom);
-    fill.addColorStop(0, '#557fa12a');
+    fill.addColorStop(0, chartColor('--chart-fill'));
     fill.addColorStop(1, '#557fa100');
     ctx.beginPath();
     ctx.moveTo(x(0), bottom);
@@ -173,14 +175,14 @@ import { calculatePerformance } from './metrics.mjs';
 
     ctx.beginPath();
     values.forEach((value, index) => index ? ctx.lineTo(x(index), y(value)) : ctx.moveTo(x(index), y(value)));
-    ctx.strokeStyle = '#315f89';
+    ctx.strokeStyle = chartColor('--chart-accent');
     ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round';
     ctx.stroke();
     if (focusedDay !== null) {
       ctx.beginPath();
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = '#8295aa';
+      ctx.strokeStyle = chartColor('--muted');
       ctx.lineWidth = 1;
       ctx.moveTo(x(visualDay ?? focusedDay), top);
       ctx.lineTo(x(visualDay ?? focusedDay), bottom);
@@ -196,7 +198,7 @@ import { calculatePerformance } from './metrics.mjs';
     }
     ctx.beginPath();
     ctx.arc(px, py, focusedDay === null ? 3.5 : 4.5, 0, 2 * Math.PI);
-    ctx.fillStyle = '#315f89'; ctx.fill();
+    ctx.fillStyle = chartColor('--chart-accent'); ctx.fill();
     if (focusedDay !== null) {ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();}
     ctx.restore();
   }
@@ -363,6 +365,7 @@ import { calculatePerformance } from './metrics.mjs';
       showDay(Math.max(1, Math.min(last, index)), true);
     });
     new ResizeObserver(()=>{draw();positionTooltip();}).observe(canvas);
+    addEventListener('trident:theme',()=>{draw();positionTooltip();});
   }
 
   if (canvas) new IntersectionObserver(([entry], observer) => {
