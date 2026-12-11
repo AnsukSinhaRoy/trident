@@ -9,11 +9,13 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="design-system.css">
   <link rel="stylesheet" href="midnight.css">
+  <link rel="stylesheet" href="art-direction.css">
+  <link rel="stylesheet" href="research-banner.css">
   <script type="module" src="site.js"></script>
   <script type="module" src="interface.js"></script>
+  <script type="module" src="delight.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -24,10 +26,7 @@
     </div>
   </header>
   <main id="main">
-    <section class="execution-hero" aria-labelledby="execution-title"><div class="wrap execution-hero-inner">
-      <div><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">Trident 1 has run on live NIFTY and BANK NIFTY option ticks since 7 September 2026. This page describes how its paper-trading orders are filled and charged.</p></div>
-      <div class="actions"><a class="button primary" href="#ledger"><span class="button-accent" aria-hidden="true"></span>View trade ledger</a></div>
-    </div></section>
+    <section class="execution-hero research-banner " data-banner="methodology" aria-labelledby="execution-title"><div class="wrap execution-hero-inner research-banner-inner"><div class="research-banner-copy"><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">Live NIFTY and BANK NIFTY option ticks: paper-trading fills and costs.</p></div><div class="research-banner-meta"><p class="banner-meta-label">Tick-level evaluation</p><p>Simulated fills · Modeled costs</p><a class="banner-action" href="#ledger">View trade ledger <span aria-hidden="true">↘</span></a></div></div></section>
 
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
       <section class="research-workflow" id="research-workflow" aria-labelledby="workflow-title">

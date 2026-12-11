@@ -62,10 +62,8 @@ Trident is an ongoing independent research effort. Its published performance is 
 
 **Ansuk Sinha Roy** · [LinkedIn](https://www.linkedin.com/in/ansuksinharoy)
 
-## Midnight edition (design variation)
+## Light-only design
 
-Dark mode is the initial theme. Use the sun/moon control in the header to switch to the original paper-inspired light palette; the preference is stored locally across pages. The animated landing hero intentionally retains a dark stage in both themes. On screens up to 900 px the primary navigation moves to a bottom dock; the creator link remains in the header.
+The website uses the paper-inspired light palette exclusively, with its original cinematic dark landing hero and coordinated navy/copper research banners. The mobile navigation dock and creator link remain unchanged. The theme switch and dark-mode styles have been removed. Performance and Methodology share the same compact responsive banner layout. The Methodology introduction has been shortened; the deployment date and execution details remain in the body. The landing animation and existing discoveries are unchanged.
 
-`dist/midnight.css` contains the shared visual overrides, `dist/theme-init.js` initializes the theme before paint, and `dist/interface.js` handles the navigation and theme switch. The observatory remains a procedural animation, with brighter particles and a sharper rim. Reduced-motion preferences are respected. Two small optional discoveries are available through the decision-engine label and a footer glyph.
-
-The research snapshot, metric modules, and Vercel configuration are unchanged. The design edition has no additional dependencies or build step.
+Portfolio data, research calculations and Vercel configuration are unchanged.
