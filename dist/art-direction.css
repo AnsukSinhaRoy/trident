@@ -67,7 +67,16 @@ html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
 @media (max-width: 380px) {
   .observatory-home .hero { padding-block: 16px 13px; }
 }
-.observatory-home .engine-label{color:#f2f8ff}.observatory-home .engine-label svg{filter:drop-shadow(0 0 7px #8dd6ff90)}
+.observatory-home .engine-label {
+  color: #f2f8ff;
+  background: none;
+  border-radius: 50%;
+  text-shadow: 0 1px 8px #01060e, 0 0 3px #01060e;
+}
+.observatory-home .engine-label::before,
+.observatory-home .engine-label::after { content: none; }
+.observatory-home .engine-label svg { filter: drop-shadow(0 0 7px #8dd6ff90); }
+.observatory-home .hero.engine-hover { cursor: pointer; }
 @media(hover:hover) and (pointer:fine){.agent-card.current-agent,.about-panel,.model-card{transition:transform 220ms cubic-bezier(.2,.75,.25,1),border-color 180ms,box-shadow 220ms}.agent-card.current-agent:hover,.about-panel:hover,.model-card:hover{transform:translateY(-3px);border-color:var(--bronze)}}
 @media (max-width: 900px) {
   .observatory-home .hero { --hero-glow-x: 49%; --hero-glow-y: 54%; }
