@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <meta name="description" content="Detailed empirical evaluation of Trident 1: daily net profit, trade-level sensitivity, empirical expectancy and holding periods.">
   <meta name="theme-color" content="#f7f9fb"><title>Performance analysis · Trident 1</title>
   <link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="styles.css">
@@ -16,14 +17,32 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="masthead"><div class="wrap masthead-inner"><a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a><nav aria-label="Main"><a class="nav-home" href="./">Home</a><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-current="page" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav></div></header>
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a>
+    <nav aria-label="Main">
+      <div class="mobile-dock">
+        <a class="nav-home" href="./">Home</a>
+        <a href="./#agents" class="nav-agents">Agents</a>
+        <a class="nav-performance" href="performance.html" aria-current="page" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a>
+        <a class="nav-methodology" href="execution.html">Methodology</a>
+      </div>
+      <a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a>
+    </nav>
+  </div>
+</header>
 <main id="main">
 <section class="execution-hero research-banner analysis-hero" data-banner="performance" aria-labelledby="performance-title"><div class="wrap execution-hero-inner research-banner-inner"><div class="research-banner-copy"><p class="kicker">Trident 1 · Research record</p><h1 id="performance-title">Performance analysis<span>.</span></h1><p class="hero-deck">Daily P&amp;L, the effect of unusually large wins, trade expectancy and holding times.</p></div><div class="research-banner-meta"><p class="banner-meta-label">Deployment · 7 September 2026</p><p id="archive-period" role="status">Loading trading record…</p><a class="banner-action" href="./#results">Performance overview <span aria-hidden="true">↗</span></a></div></div></section>
 <section class="section analysis-section"><div class="wrap">
-  <div class="analysis-jump" data-reveal><a href="#daily">Daily P&amp;L</a><a href="#sensitivity">Sensitivity</a><a href="#expectancy">Trade expectancy</a><a href="#holding">Holding periods</a><a href="#expiry" id="expiry-link" hidden>Time to expiry</a><a href="execution.html#ledger">Trade ledger ↗</a></div>
-  <p class="research-notice analysis-disclosure" data-reveal>Results cover recorded historical replays and real-time paper-trading sessions only. P&amp;L is net of simulated charges; these are not live-account returns.</p>
+  <div class="analysis-jump"><a href="#daily">Daily P&amp;L</a><a href="#sensitivity">Sensitivity</a><a href="#expectancy">Trade expectancy</a><a href="#holding">Holding periods</a><a href="#expiry" id="expiry-link" aria-hidden="true" tabindex="-1">Time to expiry</a><a href="execution.html#ledger">Trade ledger ↗</a></div>
+  <p class="research-notice analysis-disclosure">P&amp;L includes simulated charges. No live-account returns are shown.</p>
   <p id="analysis-error" role="alert" hidden></p>
-  <dl class="analysis-stats" id="analysis-stats" aria-label="Archive summary" data-reveal></dl>
+  <dl class="analysis-stats" id="analysis-stats" aria-label="Archive summary" aria-busy="true">
+    <div><dt>Net P&amp;L</dt><dd></dd></div>
+    <div><dt>Closed trades</dt><dd></dd></div>
+    <div><dt>Profitable sessions</dt><dd></dd></div>
+    <div><dt>Trade win rate</dt><dd></dd></div>
+  </dl>
   <section class="analysis-block" id="daily" data-reveal aria-labelledby="daily-title">
     <header class="analysis-heading"><p class="kicker">Session-level results</p><h2 id="daily-title">Daily net P&amp;L</h2><p>Each bar shows net P&amp;L from closed trades in a recorded session, including days without trades.</p></header>
     <figure class="chart-card analysis-card"><div class="chart-head"><h3>Profit and loss by session</h3><span class="chart-unit">INR · net</span></div><div class="analysis-plot" id="daily-chart"></div><figcaption><span class="analysis-legend"><i class="swatch positive"></i>Profit <i class="swatch negative"></i>Loss <i class="swatch exceptional"></i>Contains flagged trades</span><span>Hover or focus a bar for its value.</span></figcaption><p id="daily-reading" class="chart-reading" aria-live="polite"></p></figure>

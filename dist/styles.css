@@ -17,8 +17,11 @@
   font-synthesis: none;
 }
 *, *::before, *::after { box-sizing: border-box; }
+/* Resolve incoming fragments before the transition. Smooth subsequent in-page links. */
+@media (prefers-reduced-motion: no-preference) {
+  html.page-ready { scroll-behavior: smooth; }
+}
 html {
-  scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: #777e77 transparent;
 }
@@ -362,7 +365,39 @@ footer { padding-block: 23px; color: #e6e2d3; background: var(--night); border-t
 .analysis-heading { margin-bottom: 19px; }
 .analysis-heading h2 { font-size: clamp(2.25rem,4vw,4rem); line-height: 1.04; margin-top: 6px; }
 .analysis-heading p:not(.kicker) { color: var(--muted); font-size: 15px; line-height: 1.6; margin-top: 9px; max-width: 95ch; }
-.analysis-plot { width: 100%; min-width: 0; min-height: 265px; margin-block: 12px 0; }
+.analysis-plot { width: 100%; min-width: 0; container-type: inline-size; margin-block: 12px 0; }
+/* Use the same size breakpoint as drawChart, including in the two-column layout. */
+.analysis-plot:empty::before { content: ''; display: block; height: 265px; }
+@container (min-width: 449.5px) {
+  .analysis-plot:empty::before { height: 330px; }
+}
+#expiry-link[aria-hidden] { visibility: hidden; }
+.analysis-stats dd:empty::before, #outcome dd:empty::before, #metrics dd:empty::before,
+#chart-value:empty::before, #reference-return:empty::before { content: '—'; }
+/* Reserve the results above the Agents anchor while the archive is in flight. */
+#chart-period:empty { width: 18em; min-height: 1lh; }
+#chart-caption:empty { width: 12em; min-height: 1lh; }
+#metrics-note:empty { min-height: 1lh; }
+@media (max-width: 820px) { #metrics-note:empty { min-height: 2lh; } }
+@media (max-width: 435px) { #metrics-note:empty { min-height: 3lh; } }
+@media (max-width: 330px) {
+  #chart-period:empty { min-height: 2lh; }
+  #outcome:has(dd:empty) dt:first-child { max-width: 12em; }
+}
+.analysis-stats[aria-busy] dd:empty::before,
+#results:has(.plot[aria-busy]) dd:empty::before {
+  display: block; width: 58%; color: transparent; border-radius: 5px;
+  background: var(--surface-3); transform: scaleY(.65); transform-origin: left;
+}
+#results #outcome dd:empty::before { width: 5em; }
+.analysis-stats[aria-busy] > div:nth-child(even) dd:empty::before { width: 38%; }
+.plot[aria-busy], .analysis-section:has(.analysis-stats[aria-busy]) .analysis-plot:empty {
+  background: repeating-linear-gradient(transparent 0 48px, var(--soft) 48px 49px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .analysis-stats[aria-busy] dd:empty::before { animation: waiting 900ms ease-in-out infinite alternate; }
+  @keyframes waiting { from { opacity: .45; } to { opacity: .9; } }
+}
 .analysis-plot svg { display: block; max-width: 100%; height: auto; overflow: visible; }
 .analysis-plot text { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .plot-grid { stroke: #e4e5de; stroke-width: 1; }
@@ -544,7 +579,6 @@ footer { color: var(--ink); background: var(--ivory); border-color: var(--line);
 .analysis-stats>div,.mini-stats>div { background: var(--ivory); }
 .analysis-block { border-top: 1px solid var(--line); padding-top: 27px; margin-top: 39px; }
 .analysis-heading p:not(.kicker) { max-width: 92ch; }
-.analysis-plot { min-height: 0; }
 .plot-grid { stroke: #e1e8ee; }.zero-grid { stroke: #8b9bac; }
 .daily-bar.positive,.swatch.positive { fill:#39785f; background:#39785f; }
 .daily-bar.negative,.swatch.negative { fill:#b05d60; background:#b05d60; }
@@ -805,14 +839,11 @@ body { user-select:none; -webkit-user-select:none; }
  .revealed>.chart-card,.revealed>.result-summary,.revealed>.agent-card,.revealed>.model-card{animation:observatory-enter .62s .08s cubic-bezier(.2,.7,.25,1) both}
  .revealed>.chart-card:nth-child(2),.revealed>.result-summary{animation-delay:.15s}
  .revealed:is(.metric-grid,.analysis-stats)>div{animation:stat-arrive .45s ease-out both;animation-delay:calc(var(--motion-index,0)*65ms)}
- .analysis-plot.is-animating .daily-bar{animation:stat-arrive .43s ease-out both;animation-delay:calc(var(--motion-index,0)*12ms)}
- .analysis-plot.is-animating .series-full,.analysis-plot.is-animating .series-adjusted{animation:trace-window .85s cubic-bezier(.2,.7,.25,1) both}
  .revealed .rate-track i{transform-origin:left;animation:rate-fill .75s .12s ease-out both}
  .button svg{transition:transform .22s ease}.button:hover svg{transform:translateX(3px)}
  .performance-analysis-cta.revealed::before,.analysis-next.revealed::before,.analysis-hero::before{animation:orbital-arrive 1.8s ease-out both}
  @keyframes observatory-enter{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
  @keyframes stat-arrive{from{opacity:.15}to{opacity:1}}
- @keyframes trace-window{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
  @keyframes rate-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
  @keyframes orbital-arrive{from{opacity:.15;transform:translateY(-50%) scale(.86)}to{opacity:1;transform:translateY(-50%) scale(1)}}
 }

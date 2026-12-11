@@ -1,6 +1,18 @@
 /* Shared navigation and progressively enhanced ledger controls. */
 const masthead = document.querySelector('.masthead');
 if (masthead) {
+  // Leave links, history and scroll restoration to the browser.
+  const stopProgress = () => masthead.classList.remove('is-navigating');
+  window.navigation?.addEventListener('navigate', event => {
+    if (event.destination.sameDocument || new URL(event.destination.url).origin !== location.origin) return;
+    masthead.classList.add('is-navigating');
+    event.signal.addEventListener('abort', stopProgress, { once: true });
+  });
+  addEventListener('pageshow', () => {
+    stopProgress();
+    requestAnimationFrame(() => document.documentElement.classList.add('page-ready'));
+  });
+
   const setHeaderSize = () => document.documentElement.style.setProperty('--header-height', `${masthead.offsetHeight}px`);
   setHeaderSize();
   new ResizeObserver(setHeaderSize).observe(masthead);
@@ -9,16 +21,17 @@ if (masthead) {
   const home = masthead.querySelector('.nav-home');
   if (agents && agentsLink && home) {
     let pending = false;
-    const update = () => {
+    const update = (initial = false) => {
       pending = false;
       const rect = agents.getBoundingClientRect();
       const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8;
-      const active = (rect.top <= masthead.offsetHeight + 80 || (atEnd && rect.top < innerHeight * .65)) && rect.bottom > masthead.offsetHeight;
+      const active = (initial && location.hash === '#agents') ||
+        ((rect.top <= masthead.offsetHeight + 80 || (atEnd && rect.top < innerHeight * .65)) && rect.bottom > masthead.offsetHeight);
       if (active) { agentsLink.setAttribute('aria-current','location'); home.removeAttribute('aria-current'); }
       else { agentsLink.removeAttribute('aria-current'); home.setAttribute('aria-current','page'); }
     };
-    const queue = () => { if (!pending) { pending = true; requestAnimationFrame(update); } };
-    addEventListener('scroll',queue,{passive:true}); addEventListener('resize',queue); addEventListener('hashchange',queue); update();
+    const queue = () => { if (!pending) { pending = true; requestAnimationFrame(() => update()); } };
+    addEventListener('scroll',queue,{passive:true}); addEventListener('resize',queue); addEventListener('hashchange',queue); addEventListener('pageshow',queue); update(true);
   }
 }
 
@@ -93,24 +106,8 @@ for (const select of document.querySelectorAll('.ledger-filter select')) {
   wrapper.addEventListener('focusout',event=>{if(!wrapper.contains(event.relatedTarget))close();});
 }
 
-/* Midnight edition: mobile wayfinding, and quiet discoveries. */
-const root = document.documentElement;
+/* Quiet discoveries. */
 const glyph = (paths) => `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-const icons = {
- home:glyph('<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>'),
- agents:glyph('<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="4" ry="8"/><path d="M4 12h16"/>'),
- performance:glyph('<path d="M3 19h18M5 15l5-5 4 3 6-8"/><path d="M16 5h4v4"/>'),
- methodology:glyph('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
-};
-if (masthead) {
-  const inner=masthead.querySelector('.masthead-inner'), nav=masthead.querySelector('nav');
-  const tools=document.createElement('div');tools.className='header-tools';
-  const creator=nav.querySelector('.nav-outlined').cloneNode(true);creator.className='mobile-creator';creator.textContent='Creator';tools.append(creator);
-  inner.append(tools);
-  const dock=document.createElement('nav');dock.className='mobile-dock';dock.setAttribute('aria-label','Mobile main navigation');
-  [...nav.querySelectorAll('a:not(.nav-outlined)')].forEach((source,i)=>{const link=document.createElement('a');link.href=source.getAttribute('href');link.innerHTML=icons[['home','agents','performance','methodology'][i]]+`<span>${['Home','Agents','Performance','Methodology'][i]}</span>`;const sync=()=>{const active=source.getAttribute('aria-current');if(active)link.setAttribute('aria-current',active);else link.removeAttribute('aria-current');};sync();new MutationObserver(sync).observe(source,{attributes:true,attributeFilter:['aria-current']});dock.append(link);});
-  document.body.append(dock);root.classList.add('midnight-ready');
-}
 const note = (title, copy) => {
   let box=document.querySelector('.discovery-note');if(!box){box=document.createElement('div');box.className='discovery-note';box.setAttribute('role','status');document.body.append(box);}
   box.replaceChildren();const strong=document.createElement('strong');strong.textContent=title;const text=document.createElement('span');text.textContent=copy;box.append(strong,text);box.classList.add('shown');clearTimeout(box._timer);box._timer=setTimeout(()=>box.classList.remove('shown'),5200);

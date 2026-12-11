@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <meta name="description" content="Explore Trident 1's real-time tick execution, modeled costs, and trade ledger.">
   <meta name="theme-color" content="#f7f9fb">
   <title>Execution methodology · Trident 1</title>
@@ -22,11 +23,19 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a>
-      <nav aria-label="Main"><a class="nav-home" href="./">Home</a><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html" aria-current="page">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav>
+      <nav aria-label="Main">
+        <div class="mobile-dock">
+          <a class="nav-home" href="./">Home</a>
+          <a href="./#agents" class="nav-agents">Agents</a>
+          <a class="nav-performance" href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a>
+          <a class="nav-methodology" href="execution.html" aria-current="page">Methodology</a>
+        </div>
+        <a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a>
+      </nav>
     </div>
   </header>
   <main id="main">
-    <section class="execution-hero research-banner " data-banner="methodology" aria-labelledby="execution-title"><div class="wrap execution-hero-inner research-banner-inner"><div class="research-banner-copy"><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">Live NIFTY and BANK NIFTY option ticks: paper-trading fills and costs.</p></div><div class="research-banner-meta"><p class="banner-meta-label">Tick-level evaluation</p><p>Simulated fills · Modeled costs</p><a class="banner-action" href="#ledger">View trade ledger <span aria-hidden="true">↘</span></a></div></div></section>
+    <section class="execution-hero research-banner " data-banner="methodology" aria-labelledby="execution-title"><div class="wrap execution-hero-inner research-banner-inner"><div class="research-banner-copy"><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">How Trident models fills and costs using live NIFTY and BANK NIFTY option ticks.</p></div><div class="research-banner-meta"><p class="banner-meta-label">Tick-level evaluation</p><p>Simulated fills · Modeled costs</p><a class="banner-action" href="#ledger">View trade ledger <span aria-hidden="true">↘</span></a></div></div></section>
 
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
       <section class="research-workflow" id="research-workflow" aria-labelledby="workflow-title">
@@ -36,10 +45,10 @@
           <article class="model-card workflow-card"><span class="workflow-index">02 / Development</span><h3>Agent design</h3><p>Trading hypotheses are tested and implemented as automated rules for identifying opportunities, selecting contracts and managing risk and costs.</p></article>
           <article class="model-card workflow-card"><span class="workflow-index">03 / Evaluation</span><h3>Real-time operation</h3><p>Since 7 September 2026, the agent has made decisions during market hours using live data. Fills and charges are simulated.</p></article>
         </div>
-        <p class="archive-note">The record starts on 7 September 2026 and includes historical tick replays and real-time paper trading. Strategy logic, data acquisition and infrastructure are private; execution assumptions and results are published here.</p>
+        <p class="archive-note">The record starts on 7 September 2026. Trident publishes execution assumptions and results while keeping strategy logic, data acquisition and infrastructure private.</p>
       </section>
       <div class="session-panel" data-reveal>
-        <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. Its decisions and paper fills happen during the session. Closing NAV is published after the close.</p></div>
+        <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. It makes decisions and simulates fills during the session. Closing NAV is published after the close.</p></div>
         <div><h3>When the feed disconnects</h3><p>Trading pauses when the market data feed is interrupted, and open positions retain their last known marks. The agent follows its recovery and halt rules before resuming; it does not assume that missing observations are executable prices.</p></div>
       </div>
       <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">Order execution</h2><p>Trident 1 ranks eligible options, submits an entry or exit for the selected contract, and evaluates each incoming tick against the fill rules.</p></header>
@@ -58,7 +67,7 @@
           <p>Positive values are execution costs. Gross profit already reflects the fill prices, including any slippage.</p>
         </article>
       </div>
-      <p class="archive-note">The published NAV combines historical tick replays with reconciled paper sessions. The real-time paper agent uses the same tick-level fill rules during market hours. These are research records, not actual brokerage fills or client returns.</p>
+      <p class="archive-note">The same fill rules apply to historical replays and live market data. The ledger shows simulated executions.</p>
       <section class="cost-panel" aria-labelledby="cost-title" data-reveal>
         <div class="cost-band"><div><h3 id="cost-title">How charges are modeled</h3><p>Premium turnover is fill price × filled units. The model sums the charges on entry and exit fills, then deducts them from gross profit to get net profit.</p></div><div><span class="cost-label">Modeled charges</span><strong id="cost-total"></strong></div></div>
         <dl class="cost-rules">
@@ -69,14 +78,14 @@
           <div><dt>Stamp duty</dt><dd>0.003% of buy-side premium turnover.</dd></div>
           <div><dt>GST</dt><dd>18% of brokerage plus exchange and SEBI fees.</dd></div>
         </dl>
-        <p class="cost-note">Rates shown are inputs to the paper-trading cost model. Long options settled in the money at expiry use a separate exercise STT of 0.125% on settlement value.</p>
+        <p class="cost-note">The cost model uses the rates shown here. Long options settled in the money at expiry use a separate exercise STT of 0.125% on settlement value.</p>
       </section>
     </div></section>
 
     <section class="section ledger-section" id="ledger" aria-labelledby="ledger-title"><div class="wrap">
       <header class="section-heading split" data-reveal><div><p class="kicker">Trident 1 trade records</p><h2 id="ledger-title">Trade ledger</h2><p>Select a trade to see the entry fills, exit fills, and simulated charges.</p></div><p class="section-meta" id="ledger-period"></p></header>
       <p class="section-note ledger-size-note" id="ledger-size-note" hidden></p>
-      <div class="ledger-tools"><div class="ledger-filter"><label for="ledger-market">Market</label><select id="ledger-market"><option value="all">All markets</option><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANK NIFTY</option></select></div><div class="ledger-filter"><label for="ledger-outcome">Outcome</label><select id="ledger-outcome"><option value="all">All outcomes</option><option value="gain">Profitable</option><option value="loss">Loss-making</option><option value="flat">Break-even</option></select></div><span class="ledger-sort">Latest exit first</span></div><div class="ledger" id="ledger-table"></div>
+      <div class="ledger-tools"><div class="ledger-filter"><label for="ledger-market">Market</label><select id="ledger-market"><option value="all">All markets</option><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANK NIFTY</option></select></div><div class="ledger-filter"><label for="ledger-outcome">Outcome</label><select id="ledger-outcome"><option value="all">All outcomes</option><option value="gain">Profitable</option><option value="loss">Loss-making</option><option value="flat">Break-even</option></select></div><span class="ledger-sort">Latest exit first</span></div><div class="ledger" id="ledger-table" aria-busy="true"></div>
     </div></section>
   </main>
   <dialog class="trade-dialog" id="trade-dialog" aria-labelledby="trade-dialog-title">

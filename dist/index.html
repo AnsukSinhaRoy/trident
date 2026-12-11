@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Trident 1 is the first automated options trading agent in an independent quantitative research portfolio. Explore paper-trading performance and execution records.">
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <meta name="description" content="Trident 1 is the first automated options trading agent in an independent quantitative research portfolio. Explore performance and execution records.">
   <meta name="theme-color" content="#081725">
   <title>Trident · Fully automated options trading agent</title>
   <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -12,6 +13,7 @@
   <link rel="stylesheet" href="design-system.css">
   <link rel="stylesheet" href="midnight.css">
   <link rel="stylesheet" href="art-direction.css">
+  <link rel="stylesheet" href="last-trade.css">
   <script type="module" src="site.js"></script>
   <script type="module" src="interface.js"></script>
   <script type="module" src="delight.js"></script>
@@ -22,7 +24,15 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a>
-      <nav aria-label="Main"><a class="nav-home" href="./" aria-current="page">Home</a><a href="./#agents" class="nav-agents">Agents</a><a href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a><a href="execution.html">Methodology</a><a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a></nav>
+      <nav aria-label="Main">
+        <div class="mobile-dock">
+          <a class="nav-home" href="./" aria-current="page">Home</a>
+          <a href="./#agents" class="nav-agents">Agents</a>
+          <a class="nav-performance" href="performance.html" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a>
+          <a class="nav-methodology" href="execution.html">Methodology</a>
+        </div>
+        <a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a>
+      </nav>
     </div>
   </header>
 
@@ -46,31 +56,76 @@
 
     <section class="section performance-section" id="results" aria-labelledby="results-title">
       <div class="wrap">
-        <header class="section-heading split" data-reveal><div><p class="kicker">Trident 1 · Paper trading</p><h2 id="results-title">Performance</h2><p id="results-period">Paper-trading results since deployment.</p><p class="result-basis">Historical tick replays and real-time paper trading</p></div><div class="deployment-stamp" id="deployment-stamp"><span class="deployment-indicator" aria-hidden="true"></span><div><span class="deployment-label">Running since</span><time datetime="2026-09-07">7 September 2026</time><span class="deployment-detail" id="deployment-detail">Market-hours operation</span></div></div></header>
+        <header class="section-heading split" data-reveal><div><p class="kicker">Trident 1</p><h2 id="results-title">Performance</h2></div><div class="deployment-stamp" id="deployment-stamp"><span class="deployment-indicator" aria-hidden="true"></span><div><span class="deployment-label">Running since</span><time datetime="2026-09-07">7 September 2026</time><span class="deployment-detail" id="deployment-detail">Market hours · Paper trading</span></div></div></header>
         <p class="update-note" id="update-status" role="status" hidden></p>
         <div class="result-grid" data-reveal>
+          <div class="nav-stack">
+            <div class="trade-slot">
+            <section class="latest-trade" id="latest-trade" aria-label="Last recorded trade">
+              <button type="button" class="trade-toggle" aria-expanded="false" aria-controls="last-execution" disabled>
+                <svg class="trade-clock" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="22" cy="22" r="20" fill="#ffffff" fill-opacity=".58" stroke-width="1" stroke-opacity=".2"/>
+                  <path d="M10 20a12 12 0 1 1 3 10M10 14v6h6"/>
+                  <path class="clock-hand" d="M22 15v7l5 3"/>
+                  <circle cx="22" cy="22" r="1.6" fill="currentColor" stroke="none"/>
+                </svg>
+                <span class="trade-heading">Last recorded trade</span>
+                <time id="last-age"></time>
+                <strong id="last-contract"></strong>
+                <span class="trade-result"><span class="net-label">Net </span><strong id="last-net"></strong></span>
+                <svg class="trade-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+              </button>
+              <div id="last-execution" inert>
+                <div class="execution-clip">
+                  <div class="execution-body">
+                    <div class="execution-meta"><span id="last-date"></span><span id="last-expiry"></span></div>
+                    <div class="execution-path">
+                      <div id="last-entry"></div>
+                      <div class="execution-span"><span id="last-held"></span></div>
+                      <div id="last-exit"></div>
+                    </div>
+                    <div class="execution-meta"><span id="last-size"></span><span>Charges paid <b id="last-fees"></b></span></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            </div>
           <figure class="chart-card" aria-labelledby="chart-title">
             <div class="chart-head"><h3 id="chart-title">Closing NAV</h3><strong id="chart-value" class="chart-value"></strong></div>
-            <div class="plot"><canvas id="performance-chart" tabindex="0" role="img" aria-describedby="chart-help" aria-label="Trident 1 closing NAV"></canvas><div id="chart-tooltip" class="chart-tooltip" hidden></div></div>
+            <div class="plot" aria-busy="true"><canvas id="performance-chart" tabindex="0" role="img" aria-describedby="chart-help" aria-label="Trident 1 closing NAV"></canvas><div id="chart-tooltip" class="chart-tooltip" hidden></div></div>
             <figcaption><span id="chart-period"></span><span id="chart-caption"></span></figcaption>
             <p class="sr-only" id="chart-help">Use the left and right arrow keys to inspect daily closing values.</p><output class="sr-only" id="chart-reading" aria-live="polite"></output>
           </figure>
-          <aside class="result-summary" aria-labelledby="outcome-title"><h3 id="outcome-title">NAV breakdown</h3><dl id="outcome"></dl><p class="reference-return" id="reference-return"></p></aside>
+          </div>
+          <aside class="result-summary" aria-labelledby="outcome-title"><h3 id="outcome-title">NAV breakdown</h3><dl id="outcome">
+            <div><dt>Starting simulated capital</dt><dd></dd></div>
+            <div><dt>Gross profit</dt><dd></dd></div>
+            <div><dt>Modeled charges</dt><dd></dd></div>
+            <div><dt>Net profit</dt><dd></dd></div>
+            <div><dt>Closing NAV</dt><dd></dd></div>
+          </dl><p class="reference-return" id="reference-return"></p></aside>
         </div>
-        <dl class="metric-grid" id="metrics" data-reveal></dl>
+        <dl class="metric-grid" id="metrics" data-reveal>
+          <div><dt>Closed trades</dt><dd></dd></div>
+          <div><dt>Sharpe</dt><dd></dd></div>
+          <div><dt>Sortino</dt><dd></dd></div>
+          <div><dt>Max drawdown</dt><dd></dd></div>
+          <div><dt>Profit factor</dt><dd></dd></div>
+          <div><dt>Win rate</dt><dd></dd></div>
+        </dl>
         <p class="section-note" id="metrics-note"></p>
         <div class="performance-analysis-cta" data-reveal>
           <div class="performance-analysis-copy"><p class="kicker">Performance analysis</p><h3>Detailed performance</h3><p>Daily P&amp;L, sensitivity, expectancy and holding periods.</p></div>
           <a class="button primary analysis-cta-button" href="performance.html">View performance analysis <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
         </div>
-        <p class="research-notice">The record includes historical tick replays and real-time paper trading. Simulated fills account for order-book liquidity, latency, partial fills and slippage. Net P&amp;L includes brokerage, taxes and exchange fees. No live-account returns are shown.</p>
+        <p class="research-notice">Simulated fills account for order-book liquidity, latency, partial fills and slippage. Net P&amp;L includes brokerage, taxes and exchange fees. No live-account returns are shown.</p>
       </div>
     </section>
     <section class="section agents-section" id="agents" aria-labelledby="agents-title">
       <div class="wrap">
         <header class="section-heading split" data-reveal><div><p class="kicker">Research portfolio</p><h2 id="agents-title">Agents</h2></div></header>
         <div class="agents-grid" data-reveal>
-          <article class="agent-card current-agent"><div class="agent-top"><span class="agent-status">First prototype</span></div><h3>Trident 1</h3><p>An automated agent for NIFTY and BANK NIFTY options. It runs on live market data, with orders filled in simulation.</p><dl class="agent-facts"><div><dt>Deployed</dt><dd>7 Sep 2026</dd></div><div><dt>Evaluation</dt><dd>Paper trading</dd></div></dl><div class="agent-actions"><a class="text-link" href="execution.html#ledger">Trade records</a></div></article>
+          <article class="agent-card current-agent"><div class="agent-top"><span class="agent-status">First prototype</span></div><h3>Trident 1</h3><p>An automated options agent that uses live market data and simulates order fills.</p><dl class="agent-facts"><div><dt>Deployed</dt><dd>7 Sep 2026</dd></div><div><dt>Markets</dt><dd>NIFTY &amp; BANK NIFTY</dd></div></dl><div class="agent-actions"><a class="text-link" href="execution.html#ledger">Trade records</a></div></article>
         </div>
         <div class="creator-strip" data-reveal><div><p class="kicker">Creator</p><h3>Ansuk Sinha Roy</h3><p>Research Fellow · Indian Institute of Technology Kharagpur.</p></div><a class="text-link" href="about.html">About the creator</a></div>
       </div>

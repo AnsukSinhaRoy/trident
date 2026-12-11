@@ -15,10 +15,14 @@ import { calculatePerformance } from './metrics.mjs';
   const marketClock = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   const feeLabels = { brokerage: 'Brokerage', stt: 'STT', exchange_transaction: 'Exchange charges', sebi: 'SEBI fees', stamp_duty: 'Stamp duty', gst: 'GST' };
   const canvas = document.querySelector('#performance-chart');
+  const latestCard = document.querySelector('#latest-trade');
+  const tradeToggle = latestCard?.querySelector('.trade-toggle');
+  let lastTrade;
   const tooltip = document.querySelector('#chart-tooltip');
   const reading = document.querySelector('#chart-reading');
   const tradeDialog = document.querySelector('#trade-dialog');
   const ledger = document.querySelector('#ledger-table');
+  const loadingRegion = ledger || canvas?.closest('.plot');
   const ctx = canvas?.getContext('2d');
   const PAGE_SIZE = 8;
   let snapshotText = '';
@@ -54,7 +58,9 @@ import { calculatePerformance } from './metrics.mjs';
   const clockLabel = epoch => clock.format(epoch * 1000);
   const marketName = index => index === 'BANKNIFTY' ? 'BANK NIFTY' : index;
   const range = days => `${date.format(new Date(days[0].day))} – ${dated.format(new Date(days.at(-1).day))}`;
-  const terms = pairs => pairs.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+  function fillStats(selector, values) {
+    document.querySelectorAll(selector + ' dd').forEach((cell, i) => { cell.textContent = values[i]; });
+  }
 
   function duration(sessions) {
     const days = (Date.parse(sessions.at(-1).day) - Date.parse(sessions[0].day)) / 86_400_000 + 1;
@@ -62,26 +68,108 @@ import { calculatePerformance } from './metrics.mjs';
     return days >= 45 ? `over ${months} months` : `over ${days} calendar ${days === 1 ? 'day' : 'days'}`;
   }
 
+  function elapsed(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (days) return days === 1 ? '1 day' : days + ' days';
+    if (hours) return hours + 'h' + (minutes % 60 ? ' ' + minutes % 60 + 'm' : '');
+    return minutes ? minutes + ' min' : '<1 min';
+  }
+
+  function updateTradeAge() {
+    if (!lastTrade) return;
+    const seconds = Date.now() / 1000 - lastTrade.exit;
+    document.querySelector('#last-age').textContent = seconds < 0 ? date.format(new Date(lastTrade.day))
+      : seconds < 60 ? 'Just closed' : elapsed(seconds) + ' ago';
+  }
+
+  function executionLeg(fills, time, fallback) {
+    const sides = new Set(fills.map(fill => fill.side));
+    const side = sides.size === 1 ? { BUY: 'Bought', SELL: 'Sold' }[fills[0].side] : null;
+    const quantity = sumFillField(fills, 'units');
+    const price = quantity > 0 && side
+      ? fills.reduce((sum, f) => sum + f.units * f.price, 0) / quantity : null;
+    return `<small>${side || fallback} <span>${clockLabel(time)}</span></small>
+      <strong>${Number.isFinite(price) ? rupees.format(price) : '—'}</strong>`;
+  }
+
+  function renderLastTrade() {
+    // Exit times can be out of order. For simultaneous exits use the later record.
+    const previousId = lastTrade?.id;
+    lastTrade = profile.trades.reduce((latest, t) =>
+      Number.isFinite(t.exit) && Number.isFinite(t.entry) && t.exit >= t.entry &&
+      (!latest || t.exit >= latest.exit) ? t : latest, null);
+    latestCard.hidden = !lastTrade;
+    if (!lastTrade) return;
+    const t = lastTrade;
+    const entries = t.fills.filter(f => f.stage === 'entry');
+    const exits = t.fills.filter(f => f.stage === 'exit');
+    const option = Number.isFinite(t.strike) && ['CE', 'PE'].includes(t.optionType)
+      ? `${units.format(t.strike)} ${t.optionType}` : 'option';
+    document.querySelector('#last-contract').textContent = `${marketName(t.underlying)} ${option}`;
+    const age = document.querySelector('#last-age');
+    age.dateTime = new Date(t.exit * 1000).toISOString();
+    age.title = `Closed ${dated.format(new Date(t.day))} at ${clockLabel(t.exit)} IST`;
+    updateTradeAge();
+    const net = document.querySelector('#last-net');
+    latestCard.dataset.outcome = t.net > 0 ? 'gain' : t.net < 0 ? 'loss' : 'flat';
+    net.textContent = (t.net > 0 ? '+' : '') + rupees.format(t.net);
+    document.querySelector('#last-date').textContent = dated.format(new Date(t.day)) + ' · IST';
+    document.querySelector('#last-expiry').textContent = Number.isFinite(Date.parse(t.expiry))
+      ? 'Expiry ' + dated.format(new Date(t.expiry)) : '';
+    document.querySelector('#last-entry').innerHTML = executionLeg(entries, t.entry, 'Entry');
+    document.querySelector('#last-exit').innerHTML = executionLeg(exits, t.exit, 'Exit');
+    document.querySelector('#last-held').textContent = elapsed(t.exit - t.entry);
+    document.querySelector('#last-size').textContent = formatSize(sumFillField(entries, 'lots'), sumFillField(entries, 'units'));
+    document.querySelector('#last-fees').textContent = rupees.format(t.charges);
+    tradeToggle.disabled = false;
+    if (previousId && previousId !== t.id && !reducedMotion.matches) {
+      tradeToggle.animate([{ transform: 'translateY(8px)', opacity: .4 }, { transform: 'none', opacity: 1 }],
+        { duration: 400, easing: 'ease-out' });
+    }
+  }
+
+  function setTradeOpen(open) {
+    tradeToggle.setAttribute('aria-expanded', String(open));
+    document.querySelector('#last-execution').inert = !open;
+  }
+
+  if (tradeToggle) {
+    tradeToggle.addEventListener('click', () => setTradeOpen(tradeToggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', event => {
+      if (tradeToggle.getAttribute('aria-expanded') === 'true' && !latestCard.contains(event.target)) setTradeOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && tradeToggle.getAttribute('aria-expanded') === 'true') {
+        setTradeOpen(false);
+        tradeToggle.focus({ preventScroll: true });
+      }
+    });
+    // The label may wrap on small screens or at larger font sizes.
+    new ResizeObserver(() => {
+      latestCard.parentElement.style.setProperty('--tab-height', (tradeToggle.offsetHeight + 2) + 'px');
+    }).observe(tradeToggle);
+  }
+
   function renderOverview() {
-    document.querySelector('#results-period').textContent = 'Paper-trading results since deployment.';
+    document.querySelector('#update-status').hidden = true;
     document.querySelector('#chart-period').textContent = `Updated through ${dated.format(new Date(profile.daily.at(-1).day))} · ${profile.daily.length} sessions`;
     document.querySelector('#chart-value').textContent = rupees.format(startingCapital + profile.net);
     document.querySelector('#chart-caption').textContent = `Starting NAV ${cash(startingCapital)}`;
-    document.querySelector('#outcome').innerHTML = terms([
-      ['Starting simulated capital', rupees.format(startingCapital)],
-      ['Gross profit', rupees.format(profile.gross)],
-      ['Modeled charges', rupees.format(-profile.fees)],
-      ['Net profit', rupees.format(profile.net)],
-      ['Closing NAV', rupees.format(startingCapital + profile.net)],
+    fillStats('#outcome', [
+      rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees),
+      rupees.format(profile.net), rupees.format(startingCapital + profile.net),
     ]);
     document.querySelector('#reference-return').textContent = `${fixed(100 * profile.net / startingCapital, '%')} reference return ${duration(profile.daily)}`;
-    document.querySelector('#metrics').innerHTML = terms([
-      ['Closed trades', profile.trades.length], ['Sharpe', fixed(profile.sharpe)], ['Sortino', fixed(profile.sortino)], ['Max drawdown', cash(profile.drawdown)],
-      ['Profit factor', fixed(profile.profitFactor, '×')], ['Win rate', fixed(profile.winRate == null ? null : profile.winRate * 100, '%')],
+    fillStats('#metrics', [
+      profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino), cash(profile.drawdown),
+      fixed(profile.profitFactor, '×'), fixed(profile.winRate == null ? null : profile.winRate * 100, '%'),
     ]);
     const drawdownBasis = profile.markedSessions === profile.daily.length ? 'Maximum drawdown includes intraday marks.'
       : profile.markedSessions ? 'Maximum drawdown includes available intraday marks.' : 'Maximum drawdown uses closing NAV.';
     document.querySelector('#metrics-note').textContent = `Sharpe and Sortino use daily net P&L, annualized over 252 sessions. ${drawdownBasis}`;
+    renderLastTrade();
     renderStatus();
     clearDay();
     animateNAV();
@@ -89,7 +177,6 @@ import { calculatePerformance } from './metrics.mjs';
 
   function renderStatus() {
     if (!canvas || !profile) return;
-    const status = document.querySelector('#update-status');
     const now = new Date();
     const parts = Object.fromEntries(marketClock.formatToParts(now).map(part => [part.type, part.value]));
     const minute = Number(parts.hour) * 60 + Number(parts.minute);
@@ -98,11 +185,6 @@ import { calculatePerformance } from './metrics.mjs';
     const active = sessionHours && age >= 0 && age < 5 * 60_000;
     const stamp = document.querySelector('#deployment-stamp');
     stamp.classList.toggle('is-active', active);
-    document.querySelector('#deployment-detail').textContent = active ? 'Live session confirmed' : 'Market-hours operation';
-    status.hidden = !sessionHours;
-    status.textContent = active
-      ? 'Trident 1 is running in the background. NAV updates after market close.'
-      : 'NAV updates after market close. This page shows the latest published session.';
   }
 
   function resolution(context, target) {
@@ -322,8 +404,14 @@ import { calculatePerformance } from './metrics.mjs';
       }
     } catch {
       if (profile) return;
-      const target = document.querySelector(canvas ? '#results-period' : '#ledger-period');
-      if (target) target.textContent = 'The performance archive is unavailable.';
+      if (latestCard) latestCard.hidden = true;
+      const target = document.querySelector(canvas ? '#update-status' : '#ledger-period');
+      if (target) {
+        target.hidden = false;
+        target.textContent = 'The performance archive is unavailable.';
+      }
+    } finally {
+      loadingRegion.removeAttribute('aria-busy');
     }
   }
 
@@ -369,7 +457,7 @@ import { calculatePerformance } from './metrics.mjs';
 
   if (canvas) new IntersectionObserver(([entry], observer) => {
     if (entry.isIntersecting) { navVisible = true; animateNAV(); observer.disconnect(); }
-  }, {threshold:.12}).observe(canvas);
+  }, {rootMargin:'240px 0px'}).observe(canvas);
   const ambient = new IntersectionObserver(entries => {
     for (const entry of entries) entry.target.classList.toggle('is-in-view', entry.isIntersecting);
   }, {threshold: .08});
@@ -380,12 +468,16 @@ import { calculatePerformance } from './metrics.mjs';
       entry.target.classList.add('revealed');
       reveal.unobserve(entry.target);
     }
-  }, { threshold: .04 });
+  }, { rootMargin: '120px 0px' });
   document.querySelectorAll('[data-reveal]').forEach(element => reveal.observe(element));
+  // Performance owns its archive request and refresh timer in analysis-page.mjs.
+  if (!loadingRegion) return;
+  if (latestCard) document.addEventListener('visibilitychange', updateTradeAge);
   void loadSnapshot();
   setInterval(() => {
     if (document.visibilityState === 'visible') {
       void loadSnapshot();
+      updateTradeAge();
       renderStatus();
     }
   }, 60_000);
