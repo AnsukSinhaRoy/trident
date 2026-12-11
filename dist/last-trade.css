@@ -1,0 +1,134 @@
+/* Reserve only the tab. Its bottom edge stays tucked behind the chart. */
+.result-grid { position: relative; }
+.trade-slot { position: relative; height: var(--tab-height, 46px); }
+.trade-slot:has(.latest-trade[hidden]) { display: none; }
+@media (min-width: 901px) {
+  .result-grid .result-summary {
+    display: flex;
+    flex-direction: column;
+  }
+  .result-summary #outcome { flex: 1; display: grid; grid-template-rows: repeat(5, 1fr); }
+  .result-summary #outcome > div { align-items: center; }
+}
+.nav-stack { min-width: 0; container-type: inline-size; isolation: isolate; }
+.nav-stack .chart-card { position: relative; box-shadow: 0 -5px 16px #183f610b; }
+.latest-trade {
+  --accent: #375f81;
+  --tint: #dfeaf4;
+  --edge: #bfcedc;
+  position: absolute;
+  inset-inline: clamp(9px, 2.6cqw, 22px);
+  bottom: -30px;
+  padding-bottom: 30px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: linear-gradient(108deg, var(--tint), #f8fbfc 53%, var(--tint) 115%);
+  color: #193750;
+  font-variant-numeric: tabular-nums;
+}
+.latest-trade:has([aria-expanded=true]) { box-shadow: 0 -5px 22px #19375012; }
+/* Keep the heading's footprint while the card passes over it. */
+@media (min-width: 761px) {
+  #results:has(.trade-toggle[aria-expanded=true]) .section-heading > div:first-child { opacity: 0; }
+}
+@media (max-width: 900px) {
+  #results:has(.trade-toggle[aria-expanded=true]) .deployment-stamp { opacity: 0; }
+}
+@media (max-width: 760px) {
+  #results:has(.trade-toggle[aria-expanded=true]) .section-heading > div:first-child { transform: translateY(-12px); }
+}
+.latest-trade[data-outcome=gain] { --accent: #166348; --tint: #cceede; --edge: #afdaca; }
+.latest-trade[data-outcome=loss] { --accent: #9a3433; --tint: #f9d6d2; --edge: #e9bcb6; }
+.trade-toggle {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 23px auto 1fr auto auto 16px;
+  grid-template-areas: "clock label contract age net arrow";
+  gap: 0 clamp(8px, 1.55cqw, 16px);
+  align-items: center;
+  padding: 6px clamp(12px, 2.3cqw, 22px);
+  min-height: 44px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  line-height: 1.2;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+.trade-toggle:disabled { visibility: hidden; }
+.trade-clock { grid-area: clock; width: 100%; color: var(--accent); }
+.trade-heading { grid-area: label; font-size: 11px; letter-spacing: .04em; font-weight: 650; color: var(--accent); }
+#last-age { grid-area: age; color: #455968; font-size: 12px; text-align: right; }
+#last-contract { grid-area: contract; border-left: 1px solid var(--edge); padding-left: 1.8cqw; }
+.trade-result { grid-area: net; text-align: right; color: #455968; font-size: 12px; white-space: nowrap; }
+#last-contract, #last-net { font-size: clamp(13px, 1.9cqw, 15px); font-weight: 650; letter-spacing: -.02em; }
+#last-net { color: var(--accent); }
+.trade-chevron { grid-area: arrow; color: var(--accent); }
+.trade-toggle[aria-expanded=true] .trade-chevron { transform: rotate(180deg); }
+.trade-toggle:hover .trade-chevron { color: #112f4d; }
+#last-execution { display: grid; grid-template-rows: 0fr; }
+.trade-toggle[aria-expanded=true] + #last-execution { grid-template-rows: 1fr; }
+.execution-clip { overflow: hidden; }
+.execution-body { margin: 0 clamp(12px, 2.3cqw, 22px); border-top: 1px solid var(--edge); padding: 9px 0 15px; }
+.execution-meta { display: flex; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; color: #47617a; font-size: 13px; }
+.execution-meta b { color: #193750; font-weight: 650; }
+.execution-path { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 15px; margin: 8px 0; }
+.execution-path strong { display: block; font-size: 17px; font-weight: 650; }
+.execution-path small { color: #395c79; font-size: 13px; }
+#last-exit { text-align: right; }
+.execution-span { position: relative; isolation: isolate; text-align: center; font-size: 12px; color: var(--accent); }
+.execution-span::before, .execution-span::after {
+  content: ""; position: absolute; top: calc(50% - 4px); width: 8px; height: 8px;
+  border: 2px solid var(--accent); background: white; border-radius: 50%; z-index: 1;
+}
+.execution-span::before { left: 0; }
+.execution-span::after { right: 0; background: var(--accent); }
+#last-held { display: inline-block; padding: 3px 9px; border-radius: 16px; background: var(--tint); font-weight: 600; }
+#last-held::before {
+  content: ""; position: absolute; inset: 50% 0 auto; height: 1px;
+  background: var(--accent); opacity: .45; transform-origin: left; z-index: -1;
+}
+@container (max-width: 605px) {
+  .trade-toggle {
+    grid-template-columns: 24px 1fr auto 16px;
+    grid-template-areas: "clock label age arrow" "clock contract net arrow";
+    gap: 2px 8px;
+    padding: 6px 12px;
+  }
+  .trade-heading { letter-spacing: 0; }
+  #last-contract { border: 0; padding: 0; }
+  #last-age, .trade-result { font-size: 11px; }
+  .execution-meta, .execution-path small, .execution-span { font-size: 12px; }
+  .execution-path { gap: 8px; }
+  .execution-path strong { font-size: 15px; }
+  #last-held { padding-inline: 5px; }
+}
+@container (max-width: 380px) {
+  .trade-toggle { grid-template-columns: 20px 1fr auto 15px; column-gap: 5px; padding-inline: 9px; }
+  .net-label { display: none; }
+  .execution-path small { display: grid; }
+  .execution-meta { font-size: 11.5px; }
+  .execution-path { gap: 5px; }
+  #last-held { font-size: 11px; }
+}
+@container (max-width: 330px) {
+  .trade-toggle { grid-template-columns: 1fr auto 15px; grid-template-areas: "label age arrow" "contract net arrow"; }
+  .trade-clock { display: none; }
+  #last-contract, #last-net { font-size: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #results .section-heading > div { transition: opacity .16s .15s, transform .28s ease; }
+  #results:has(.trade-toggle[aria-expanded=true]) .section-heading > div { transition-delay: 0s; }
+  #last-execution { transition: grid-template-rows .36s cubic-bezier(.22,.68,.25,1); }
+  .trade-chevron { transition: transform .28s ease; }
+  .revealed .latest-trade { animation: trade-slide .58s cubic-bezier(.2,.78,.22,1) both; }
+  .revealed .clock-hand { transform-origin: 22px 22px; animation: trade-clock .8s .16s ease-out both; }
+  .trade-toggle[aria-expanded=true] + #last-execution #last-held::before { animation: trade-line .55s .08s ease-out both; }
+  .trade-toggle[aria-expanded=true] + #last-execution #last-exit { animation: trade-arrive .32s .22s ease-out both; }
+  @keyframes trade-slide { from { transform: translateY(24px); opacity: 0; } }
+  @keyframes trade-clock { from { transform: rotate(-140deg); } }
+  @keyframes trade-line { from { transform: scaleX(0); } }
+  @keyframes trade-arrive { from { transform: translateX(-7px); opacity: 0; } }
+}

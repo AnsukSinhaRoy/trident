@@ -240,6 +240,7 @@ html {scroll-padding-top:calc(var(--header-height) + 12px);}
  .observatory-home .masthead nav {background:#ffffff0a;}
  .masthead nav a,.masthead nav a[href="performance.html"] {min-height:44px;min-width:0;max-width:none;padding:5px 1px;white-space:normal;overflow-wrap:normal;font-size:clamp(10px,2.8vw,13px);line-height:1.15;text-align:center;border-radius:10px;}
  .nav-full {display:none;}.nav-short {display:inline;}
+ .performance-section .split {flex-wrap:wrap;}
  .deployment-stamp {width:100%;min-width:0;padding:12px;gap:10px;align-items:flex-start;}
  .deployment-stamp>div {min-width:0;}
  .deployment-stamp .deployment-label {font-size:10px;line-height:1.4;letter-spacing:.08em;}

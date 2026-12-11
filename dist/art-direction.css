@@ -5,9 +5,31 @@ body,body *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:defa
 html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
 .observatory-home .hero{background:radial-gradient(ellipse at 73% 47%,#07101c 0%,#03060b 48%,#020305 85%)}
 .observatory-home .observatory-art canvas{filter:brightness(1.13) contrast(1.035)}
+/* Let the phone hero overlap its artwork without resizing the animation canvas. */
+@media (max-width: 760px) {
+  .observatory-home .hero { padding-bottom: 17px; }
+  .observatory-home .hero-lede {
+    z-index: 1;
+    color: #d0deec;
+    text-shadow: 0 1px 3px #020509, 0 0 8px #020509;
+  }
+  .observatory-home .hero-art {
+    --flow-lift: clamp(36px, 19vw - 22px, 68px);
+    margin-block: clamp(-48px, -9.6vw, -35px) calc(-1 * var(--flow-lift));
+  }
+  .observatory-home .observatory-art canvas {
+    --hero-fade: linear-gradient(transparent, #0005 12%, #000 22%, #000 78%, transparent 98%);
+    -webkit-mask-image: var(--hero-fade);
+    mask-image: var(--hero-fade);
+  }
+  .observatory-home .signal-flow { bottom: calc(3px + var(--flow-lift)); text-shadow: 0 1px 3px #020509; }
+  .observatory-home .hero .actions { position: relative; margin-top: 11px; }
+}
+@media (max-width: 380px) {
+  .observatory-home .hero { padding-block: 16px 13px; }
+}
 .observatory-home .engine-label{color:#f2f8ff}.observatory-home .engine-label svg{filter:drop-shadow(0 0 7px #8dd6ff90)}
-.mobile-dock a{min-height:52px}.mobile-creator{min-height:44px}
 @media(hover:hover) and (pointer:fine){.agent-card.current-agent,.about-panel,.model-card{transition:transform 220ms cubic-bezier(.2,.75,.25,1),border-color 180ms,box-shadow 220ms}.agent-card.current-agent:hover,.about-panel:hover,.model-card:hover{transform:translateY(-3px);border-color:var(--bronze)}}
-@media(max-width:900px){.observatory-home .hero{background:radial-gradient(ellipse at 50% 49%,#07101c,#03060b 48%,#020305 85%)}.mobile-dock{border-color:var(--line)} }
+@media(max-width:900px){.observatory-home .hero{background:radial-gradient(ellipse at 50% 49%,#07101c,#03060b 48%,#020305 85%)}}
 .research-flash .engine-label{animation:research-pulse 700ms ease-out}.research-flash .brand .mark{animation:research-pulse 700ms ease-out}@keyframes research-pulse{0%,100%{filter:none}45%{filter:drop-shadow(0 0 10px #92d8ff)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.research-flash .engine-label,.research-flash .brand .mark{animation:none!important}.agent-card.current-agent,.about-panel,.model-card{transition:none!important;transform:none!important}}
