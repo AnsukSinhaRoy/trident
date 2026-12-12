@@ -3,6 +3,11 @@
 body,body *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}button,button *,nav,nav *,canvas,.hero-art,.hero-art *{-webkit-user-select:none;user-select:none} 
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
+.observatory-home .hero,
+.observatory-home .hero * {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .observatory-home .hero {
   --hero-glow-x: 74%;
   --hero-glow-y: 41%;
