@@ -783,7 +783,7 @@ body { user-select:none; -webkit-user-select:none; }
  .observatory-home .engine-label svg{width:16px;height:16px}
  .observatory-home .signal-flow{position:absolute;inset:auto 18px 3px;margin:0 auto;max-width:440px;display:block;padding:0;border:0;background:none;text-align:center}
  .observatory-home .signal-flow::before,.observatory-home .flow-title{display:none}
- .observatory-home .signal-flow ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .observatory-home .signal-flow ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  .observatory-home .signal-flow li{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:5px;margin:0;white-space:normal;color:#a8bbce;font-size:clamp(8px,2.2vw,10px);line-height:1.15}
  .observatory-home .signal-flow li::before{width:4px;height:4px;flex:none}
  .observatory-home .actions{grid-row:5;width:min(100%,440px);display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:19px 0 0}
