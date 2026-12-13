@@ -35,7 +35,7 @@ if (masthead) {
   }
 }
 
-for (const select of document.querySelectorAll('.ledger-filter select')) {
+for (const select of document.querySelectorAll('.ledger-filter select:not([data-native])')) {
   const label = select.parentElement.querySelector('label');
   const wrapper = document.createElement('div');
   wrapper.className = 'filter-picker';

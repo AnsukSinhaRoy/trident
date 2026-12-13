@@ -14,8 +14,9 @@
   <link rel="stylesheet" href="midnight.css">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <script type="module" src="site.js"></script>
-  <script type="module" src="interface.js"></script>
+  <link rel="stylesheet" href="publication.css">
+  <script type="module" src="site.js?v=recorded-sessions"></script>
+  <script type="module" src="interface.js?v=ledger-filters"></script>
   <script type="module" src="delight.js"></script>
 </head>
 <body>
@@ -35,23 +36,10 @@
     </div>
   </header>
   <main id="main">
-    <section class="execution-hero research-banner " data-banner="methodology" aria-labelledby="execution-title"><div class="wrap execution-hero-inner research-banner-inner"><div class="research-banner-copy"><p class="kicker">Trident 1 · Real-time market evaluation</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">How Trident models fills and costs using live NIFTY and BANK NIFTY option ticks.</p></div><div class="research-banner-meta"><p class="banner-meta-label">Tick-level evaluation</p><p>Simulated fills · Modeled costs</p><a class="banner-action" href="#ledger">View trade ledger <span aria-hidden="true">↘</span></a></div></div></section>
+    <section class="execution-hero research-banner " data-banner="methodology" aria-labelledby="execution-title"><div class="wrap execution-hero-inner research-banner-inner"><div class="research-banner-copy"><p class="kicker">Research observatory · Shared methodology</p><h1 id="execution-title">Execution methodology<span>.</span></h1><p class="hero-deck">How the observatory models latency, order fills, slippage and costs from market ticks.</p></div><div class="research-banner-meta"><p class="banner-meta-label">Tick-level evaluation</p><p>Simulated fills · Modeled costs</p><a class="banner-action" href="#ledger">View trade ledger <span aria-hidden="true">↘</span></a></div></div></section>
 
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
-      <section class="research-workflow" id="research-workflow" aria-labelledby="workflow-title">
-        <header class="section-heading"><p class="kicker">Agent development</p><h2 id="workflow-title">Development and evaluation</h2><p>The work covers trading decisions, options selection and risk management. Trident 1 is the first prototype.</p></header>
-        <div class="workflow-grid">
-          <article class="model-card workflow-card"><span class="workflow-index">01 / Research</span><h3>Historical data</h3><p>A dedicated research stack supports experiments on historical market data from 2021 to September 2026. These observations were used to formulate and test trading hypotheses before deployment.</p></article>
-          <article class="model-card workflow-card"><span class="workflow-index">02 / Development</span><h3>Agent design</h3><p>Trading hypotheses are tested and implemented as automated rules for identifying opportunities, selecting contracts and managing risk and costs.</p></article>
-          <article class="model-card workflow-card"><span class="workflow-index">03 / Evaluation</span><h3>Real-time operation</h3><p>Since 7 September 2026, the agent has made decisions during market hours using live data. Fills and charges are simulated.</p></article>
-        </div>
-        <p class="archive-note">The performance record starts on 7 September 2026 and uses recorded market ticks replayed with the execution rules below. Trident publishes execution assumptions and results while keeping strategy logic, data acquisition and infrastructure private.</p>
-      </section>
-      <div class="session-panel" data-reveal>
-        <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. It makes decisions and simulates fills during the session. Closing NAV is published after the close.</p></div>
-        <div><h3>When the feed disconnects</h3><p>Trading pauses when the market data feed is interrupted, and open positions retain their last known marks. The agent follows its recovery and halt rules before resuming; it does not assume that missing observations are executable prices.</p></div>
-      </div>
-      <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">Order execution</h2><p>Trident 1 ranks eligible options, submits an entry or exit for the selected contract, and evaluates each incoming tick against the fill rules.</p></header>
+      <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">How orders are filled</h2><p>The simulator evaluates incoming ticks against a shared fill model. Each agent has its own recorded results.</p></header>
       <div class="methods-grid" data-reveal>
         <article class="model-card"><h3>Timing</h3>
           <p>The agent evaluates each index tick. The model assumes an order reaches the exchange <strong>50 ms after the decision</strong>. It uses the latest order-book update for that contract received after the decision and by the time the order arrives.</p>
@@ -69,7 +57,7 @@
       </div>
       <p class="archive-note">The same fill rules apply to historical replays and live market data. The ledger shows simulated executions. Individual fill charges and trade totals are rounded separately.</p>
       <section class="cost-panel" aria-labelledby="cost-title" data-reveal>
-        <div class="cost-band"><div><h3 id="cost-title">How charges are modeled</h3><p>Premium turnover is fill price × filled units. The model sums the charges on entry and exit fills, then deducts them from gross profit to get net profit.</p></div><div><span class="cost-label">Modeled charges</span><strong id="cost-total"></strong></div></div>
+        <div class="cost-band"><div><h3 id="cost-title">How charges are modeled</h3><p>Premium turnover is fill price × filled units. The model sums the charges on entry and exit fills, then deducts them from gross profit to get net profit.</p></div></div>
         <dl class="cost-rules">
           <div><dt>Brokerage</dt><dd>₹20 on the first fill of each executed order.</dd></div>
           <div><dt>STT</dt><dd>0.15% of sell-side premium turnover, rounded to whole rupees.</dd></div>
@@ -80,16 +68,41 @@
         </dl>
         <p class="cost-note">The cost model uses the rates shown here. Long options settled in the money at expiry use a separate exercise STT of 0.125% on settlement value.</p>
       </section>
+      <div class="session-panel" data-reveal>
+        <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. It makes decisions and simulates fills during the session. Closing NAV is published after the close.</p></div>
+        <div><h3>When the feed disconnects</h3><p>Trading pauses when the market data feed is interrupted, and open positions retain their last known marks. The agent follows its recovery and halt rules before resuming; it does not assume that missing observations are executable prices.</p></div>
+      </div>
+      <section class="research-workflow method-timeline" id="research-workflow" aria-labelledby="workflow-title">
+        <header class="section-heading"><h2 id="workflow-title">Development and evaluation</h2></header>
+        <ol class="workflow-timeline">
+          <li><h3>Research</h3><p>Historical market data supports experiments in options selection, trading decisions and risk.</p></li>
+          <li><h3>Agent development</h3><p>Tested hypotheses become automated decisions, including when to enter or exit and which contracts to select.</p></li>
+          <li><h3>Evaluation</h3><p>Historical tick replays and live market data use the same simulated fill and charge rules.</p></li>
+        </ol>
+        <p class="archive-note">Trident publishes execution assumptions and results. Strategy logic, data acquisition and infrastructure are private.</p>
+      </section>
     </div></section>
 
     <section class="section ledger-section" id="ledger" aria-labelledby="ledger-title"><div class="wrap">
-      <header class="section-heading split" data-reveal><div><p class="kicker">Trident 1 trade records</p><h2 id="ledger-title">Trade ledger</h2><p>Select a trade to see the entry fills, exit fills, and simulated charges.</p></div><p class="section-meta" id="ledger-period"></p></header>
+      <header class="section-heading split" data-reveal>
+        <div><p class="kicker" id="ledger-agent-name">Agent records</p><h2 id="ledger-title">Trade ledger</h2><p>Inspect closed trades and the simulated fills and charges behind each one.</p></div>
+        <div class="ledger-heading-links"><p class="section-meta" id="ledger-period"></p><a class="text-link" id="ledger-performance" href="performance.html" hidden>View performance</a></div>
+      </header>
+      <form id="ledger-agent-picker" class="report-picker" hidden><label for="ledger-agent">Agent</label><select id="ledger-agent" name="agent"></select></form>
       <p class="section-note ledger-size-note" id="ledger-size-note" hidden></p>
-      <div class="ledger-tools"><div class="ledger-filter"><label for="ledger-market">Market</label><select id="ledger-market"><option value="all">All markets</option><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANK NIFTY</option></select></div><div class="ledger-filter"><label for="ledger-outcome">Outcome</label><select id="ledger-outcome"><option value="all">All outcomes</option><option value="gain">Profitable</option><option value="loss">Loss-making</option><option value="flat">Break-even</option></select></div><span class="ledger-sort">Latest exit first</span></div><div class="ledger" id="ledger-table" aria-busy="true"></div>
+      <p class="section-note" id="ledger-cost" hidden>Modeled charges across this agent’s archive <strong id="cost-total"></strong></p>
+      <div class="ledger-tools" id="ledger-filters" hidden>
+        <div class="ledger-filter"><label for="ledger-market">Market</label><select id="ledger-market" data-native><option value="all">All markets</option></select></div>
+        <div class="ledger-filter"><label for="ledger-outcome">Outcome</label><select id="ledger-outcome"><option value="all">All outcomes</option><option value="gain">Profitable</option><option value="loss">Loss-making</option><option value="flat">Break-even</option></select></div>
+        <div class="ledger-filter"><label for="ledger-date">Session date</label><input id="ledger-date" type="date"></div>
+        <button class="row-button" id="ledger-all-sessions" type="button">All sessions</button>
+        <span class="ledger-sort">Latest exit first</span>
+      </div>
+      <div class="ledger" id="ledger-table" aria-busy="true"></div>
     </div></section>
   </main>
   <dialog class="trade-dialog" id="trade-dialog" aria-labelledby="trade-dialog-title">
-    <div class="dialog-heading"><div><p class="kicker">Trident 1 · Trade record</p><h2 id="trade-dialog-title">Trade details</h2><p class="trade-date" id="trade-dialog-date"></p></div><form method="dialog"><button class="icon-button dialog-close" type="submit" aria-label="Close trade details" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
+    <div class="dialog-heading"><div><p class="kicker" id="trade-agent-name">Trade record</p><h2 id="trade-dialog-title">Trade details</h2><p class="trade-date" id="trade-dialog-date"></p></div><form method="dialog"><button class="icon-button dialog-close" type="submit" aria-label="Close trade details" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
     <div class="dialog-body" id="trade-details"></div><div class="dialog-footer"><span>Simulated execution · INR</span><form method="dialog"><button class="button secondary" type="submit">Done</button></form></div>
   </dialog>
   <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trident</a><p>Independent research · Paper trading only</p></div></footer>
