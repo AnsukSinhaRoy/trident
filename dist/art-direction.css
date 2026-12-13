@@ -17,11 +17,31 @@ html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
 .observatory-home .hero::before,
 .observatory-home .hero::after {
   background:
-    radial-gradient(ellipse 55% 88% at var(--hero-glow-x) var(--hero-glow-y), #080f1b, #040911 36%, transparent 74%),
-    radial-gradient(ellipse 44% 75% at 91% 83%, var(--hero-accent), transparent 76%),
+    radial-gradient(ellipse 55% 88% at var(--hero-glow-x) var(--hero-glow-y),
+      rgb(8 15 27 / var(--intro-copy, 1)), rgb(4 9 17 / var(--intro-copy, 1)) 36%, transparent 74%),
+    radial-gradient(ellipse 44% 75% at 91% 83%,
+      color-mix(in srgb, var(--hero-accent) calc(var(--intro-copy, 1) * 100%), transparent), transparent 76%),
     #020306;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .observatory-intro-pending .observatory-home .hero,
+  .observatory-home .hero.engine-starting {
+    --intro-copy: 0;
+    --intro-detail: 0;
+  }
+  .observatory-home .hero-art { animation: none; }
+  .observatory-home .hero-copy > * { opacity: var(--intro-copy, 1); }
+  .observatory-home .hero-copy > .actions:focus-within { opacity: 1; }
+  .observatory-home :is(.signal-flow, .engine-label > span) { opacity: var(--intro-detail, 1); }
+  .observatory-home .engine-label > svg {
+    translate: 0 calc((1 - var(--intro-detail, 1)) * var(--intro-mark-offset, 18px));
+    scale: calc(2.05 - 1.05 * var(--intro-detail, 1));
+  }
+  .observatory-home .engine-label:focus-visible > span { opacity: 1; }
+  .observatory-home .engine-label:focus-visible > svg { translate: none; scale: none; }
+  @media (max-width: 900px) {
+    .observatory-home .hero { --intro-mark-offset: 13px; }
+  }
   .observatory-home .hero::before,
   .observatory-home .hero::after {
     content: '';

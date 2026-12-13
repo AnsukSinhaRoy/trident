@@ -5,6 +5,43 @@ if (canvas) {
  if(ctx){
  const art=canvas.parentElement,hero=art.closest('.hero'),motion=matchMedia('(prefers-reduced-motion: reduce)'),TAU=Math.PI*2;
  const compactLayout = matchMedia('(max-width:900px)');
+ const root = document.documentElement;
+ const introDuration = 2320;
+ let introElapsed = root.classList.contains('observatory-intro-pending') && !motion.matches ? 0 : introDuration;
+ const unit = value => Math.max(0, Math.min(1, value));
+ const smooth = value => value * value * (3 - 2 * value);
+ const introProgress = (start, end) => unit((introElapsed - start) / (end - start));
+ const introFade = (start, end) => smooth(introProgress(start, end));
+
+ function finishIntro() {
+  if (introElapsed === introDuration) return;
+  introElapsed = introDuration;
+  root.classList.remove('observatory-intro-pending');
+  hero.classList.remove('engine-starting');
+  hero.style.removeProperty('--intro-copy');
+  hero.style.removeProperty('--intro-detail');
+ }
+
+ function advanceIntro(elapsed, now) {
+  if (introElapsed === introDuration) return;
+  if (motion.matches) {
+   finishIntro();
+   return;
+  }
+  if (introElapsed + elapsed >= introDuration) {
+   finishIntro();
+   startDragPreview(now);
+   return;
+  }
+  if (!last) {
+   hero.classList.add('engine-starting');
+   root.classList.remove('observatory-intro-pending');
+  }
+  introElapsed += elapsed;
+  hero.style.setProperty('--intro-copy', introFade(190, 680).toFixed(3));
+  hero.style.setProperty('--intro-detail', introFade(890, 1860).toFixed(3));
+ }
+
  let w=0,h=0,dpr=1,raf=0,visible=true,t=0,last=0, mx=-1e4,my=-1e4,px=0,py=0,active=false;
  let seed=82417; const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  // Thin the original samples without shifting the seeded candlestick sequence.
@@ -70,8 +107,57 @@ if (canvas) {
  let pendingPointer = null;
  let pointerFrame = 0;
  const cursor = { x: 0, y: 0, pressure: 0 };
- hero.addEventListener('trident:signal', event => {
-  if (motion.matches) return;
+ const previewTiming = { firstClick: 170, drag: 345, secondClick: 1220, end: 1690 };
+ let dragPreview = null;
+
+ function startDragPreview(now) {
+  const direction = Math.random() < .5 ? -1 : 1;
+  dragPreview = {
+   started: now,
+   from: { x: direction * (.53 + Math.random() * .11), y: -.39 },
+   to: { x: -direction * (.49 + Math.random() * .09), y: -.31 },
+   clicked: false
+  };
+ }
+
+ function updateDragPreview(now) {
+  if (!dragPreview) return null;
+  const { started, from, to } = dragPreview;
+  const age = now - started;
+  const { firstClick, drag, secondClick, end } = previewTiming;
+  if (age >= end) {
+   dragPreview = null;
+   return null;
+  }
+  if (!dragPreview.clicked && age >= firstClick) {
+   emitSignal(started + firstClick, from, true);
+   dragPreview.clicked = true;
+  }
+  if (age >= secondClick) {
+   emitSignal(started + secondClick, to, true);
+   dragPreview = null;
+   return null;
+  }
+  if (age < drag) return null;
+  const travel = (age - drag) / (secondClick - drag);
+  const progress = smooth(travel);
+  return {
+   x: from.x + (to.x - from.x) * progress,
+   y: from.y + (to.y - from.y) * progress - .23 * Math.sin(progress * Math.PI),
+   pressure: .88 * smooth(unit(Math.min(travel, 1 - travel) * 10))
+  };
+ }
+
+ function emitSignal(started, { x, y }, hint = false) {
+  const tilt = -.86 + Math.random() * 1.52;
+  ripples.push({
+   started, x, y, hint,
+   angle: Math.atan2(y, x),
+   offset: Math.hypot(x, y),
+   cosine: Math.cos(tilt),
+   sine: Math.sin(tilt),
+   aspect: .75 + Math.random() * .14
+  });
   const availableRoutes = pulseRoutes.filter(route => !previousRoutes.includes(route));
   const selectedRoutes = [];
   for (let i = 0; i < 3; i++) {
@@ -83,20 +169,6 @@ if (canvas) {
    selectedRoutes.push(choices[Math.floor(Math.random() * choices.length)]);
   }
   previousRoutes = selectedRoutes;
-  const started = performance.now();
-  const rect = event.detail?.clientX !== undefined && canvas.getBoundingClientRect();
-  const hit = rect && spherePoint(event.detail.clientX - rect.left, event.detail.clientY - rect.top);
-  const angle = hit ? Math.atan2(hit.y, hit.x) : Math.random() * TAU;
-  const offset = hit ? Math.hypot(hit.x, hit.y) : Math.sqrt(.39 ** 2 + Math.random() * (.64 ** 2 - .39 ** 2));
-  const tilt = -.86 + Math.random() * 1.52;
-  ripples.push({
-   started, angle, offset,
-   x: hit ? hit.x : Math.cos(angle) * offset,
-   y: hit ? hit.y : Math.sin(angle) * offset,
-   cosine: Math.cos(tilt),
-   sine: Math.sin(tilt),
-   aspect: .75 + Math.random() * .14
-  });
   const firstDirection = Math.random() < .5 ? -1 : 1;
   pulses.push(...selectedRoutes.map(({ ribbon, strand }, index) => {
    const start = started + 145 + index * (180 + Math.random() * 62);
@@ -112,7 +184,18 @@ if (canvas) {
     sparks: []
    };
   }));
-  if (!raf && w && h && visible && !document.hidden) raf = requestAnimationFrame(frame);
+ }
+
+ hero.addEventListener('trident:signal', event => {
+  if (motion.matches) return;
+  finishIntro();
+  dragPreview = null;
+  const rect = event.detail?.clientX !== undefined && canvas.getBoundingClientRect();
+  const hit = rect && spherePoint(event.detail.clientX - rect.left, event.detail.clientY - rect.top);
+  const angle = Math.random() * TAU;
+  const offset = Math.sqrt(.39 ** 2 + Math.random() * (.64 ** 2 - .39 ** 2));
+  emitSignal(performance.now(), hit || { x: Math.cos(angle) * offset, y: Math.sin(angle) * offset });
+  queueFrame();
  });
  function path(points){ctx.beginPath();for(let i=0;i<points.length;i++){const [x,y]=points[i];i?ctx.lineTo(x,y):ctx.moveTo(x,y);}}
  function halo(x, y, r, color, alpha) {
@@ -178,7 +261,9 @@ if (canvas) {
   mx = clientX - rect.left;
   my = clientY - rect.top;
   active = !motion.matches;
-  hero.classList.toggle('engine-hover', Boolean(spherePoint(mx, my)));
+  const overSphere = Boolean(spherePoint(mx, my));
+  if (overSphere) dragPreview = null;
+  hero.classList.toggle('engine-hover', overSphere);
  }
 
  function drawPulse(pulse, now, cx, radius, scale, wave, fade) {
@@ -242,10 +327,41 @@ if (canvas) {
    dot(head.x, head.y, 1.24 * size, `rgba(239,249,255,${light})`);
   }
  }
+ function queueFrame() {
+  if (!raf && w && h && !motion.matches && visible && !document.hidden) raf = requestAnimationFrame(frame);
+ }
+
+ function fadeBackground(cx, cy, radius, grown) {
+  if (grown === 0) return;
+  const fadeRadius = radius * 1.19;
+  if (signalMaskRadius !== fadeRadius) {
+   signalMask = ctx.createRadialGradient(0, 0, 0, 0, 0, fadeRadius);
+   signalMask.addColorStop(0, 'rgba(0,0,0,1)');
+   signalMask.addColorStop(.23, 'rgba(0,0,0,.99)');
+   signalMask.addColorStop(.46, 'rgba(0,0,0,.94)');
+   signalMask.addColorStop(.68, 'rgba(0,0,0,.66)');
+   signalMask.addColorStop(.87, 'rgba(0,0,0,.24)');
+   signalMask.addColorStop(1, 'rgba(0,0,0,0)');
+   signalMaskRadius = fadeRadius;
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  const maskScale = .12 + .88 * grown;
+  ctx.scale(maskScale, maskScale);
+  ctx.globalAlpha = grown;
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = signalMask;
+  ctx.fillRect(-fadeRadius, -fadeRadius, fadeRadius * 2, fadeRadius * 2);
+  ctx.restore();
+ }
+
  function frame(now) {
  raf = 0;
+ if (!w || !h) return;
  if (pendingPointer) updatePointer();
- const dt = last ? Math.max(0, Math.min((now - last) / 1000, .045)) : 0;
+ const elapsed = last ? Math.max(0, now - last) : 0;
+ const dt = Math.min(elapsed / 1000, .045);
+ advanceIntro(elapsed, now);
  last = now;
  if (!motion.matches) t += dt * .68;
  const mobile = compactLayout.matches;
@@ -253,11 +369,21 @@ if (canvas) {
  const cx = w * (mobile ? .50 : .61) + px * 4, cy = h * (mobile ? .43 : .49) + py * 3;
  const R = Math.min(w * (mobile ? .225 : .187), h * (mobile ? .34 : .29));
  ctx.clearRect(0, 0, w, h);
+ const marketLight = introFade(140, 690);
+ const formation = introProgress(630, 2180);
+ const grown = smooth(formation);
+ if (marketLight === 0) {
+  sphere = null;
+  queueFrame();
+  return;
+ }
+ const preview = updateDragPreview(now);
  px+=(active?((mx/w)-.5)-px:-px)*.045;py+=(active?((my/h)-.5)-py:-py)*.045;
  if (ripples.length) ripples = ripples.filter(ripple => now - ripple.started < floorDelay + floorDuration);
  const kicks = [], fronts = [];
  for (const ripple of ripples) {
-  const age = Math.max(0, now - ripple.started);
+  const age = now - ripple.started;
+  if (age < 0) continue;
   if (age < 760 && ripple.offset > 0) {
    const flex = -.038 * Math.min(1, ripple.offset) * Math.sin(age * .016) * Math.exp(-age / 290);
    kicks.push({ contact: ripple.angle, flex });
@@ -269,11 +395,12 @@ if (canvas) {
   fronts.push({
    ...ripple, energy, distance,
    flash: Math.max(0, 1 - progress / .25) ** 1.7,
+   cue: ripple.hint ? Math.max(0, 1 - age / 360) : 0,
    near: Math.max(0, distance - .65) ** 2,
    far: (distance + .29) ** 2
   });
  }
- sphere = { x: cx, y: cy, radius: R };
+ sphere = grown > 0 ? { x: cx, y: cy, radius: R * grown } : null;
  for (let i = 0; i < surfaceSteps; i++) surfaceSamples[i] = surfaceScale(i / surfaceSteps * TAU, t, kicks);
  surfaceSamples[surfaceSteps] = surfaceSamples[0];
  const point = active ? spherePoint(mx, my) : null;
@@ -284,7 +411,8 @@ if (canvas) {
   cursor.y += (point.y - cursor.y) * follow;
  }
  cursor.pressure += ((point ? 1 : 0) - cursor.pressure) * follow;
- const pointerForce = cursor.pressure > .004 ? cursor.pressure : 0;
+ const pressurePoint = preview ?? cursor;
+ const pointerForce = pressurePoint.pressure > .004 ? pressurePoint.pressure : 0;
  const fade=x=>Math.min(1,Math.max(0,x/w*4.2))*Math.min(1,(w-x)/w*15+.2);
  function waveProfile(x,j,clock,profile={}){
   const q=ribbons[j],u=x/w,ph=clock*q.drift+q.phase,local=(x-cx)/R;
@@ -306,6 +434,7 @@ if (canvas) {
    h * .023 * (strand.sine * profile.foldCos + strand.cosine * profile.foldSin) + profile.bend * strand.bend;
  }
  // Three independent, nonparallel signal ribbons. Irregular density and local folds.
+ ctx.globalAlpha = marketLight;
  const spacing = w / waveSegments;
  for(let j=0;j<ribbons.length;j++){
   const { grid, boundaries, strands } = waveProfiles[j];
@@ -364,33 +493,13 @@ if (canvas) {
   ctx.strokeStyle=signalPaint.crest;ctx.lineWidth=1.1*s;ctx.shadowBlur=7*s;ctx.shadowColor='#55baff';ctx.stroke();ctx.shadowBlur=0;
   const x=((t*.073+j*.22)%1)*w,y=wave(x,j,.47)+waveLift(x,j);glow(x,y,11*s,'109,169,207',.22*fade(x));dot(x,y,.95*s,'#bfd4e5');
  }
-
- // Fade the signals toward the center before painting the particle volume.
- const fadeRadius = R * 1.03;
- if (signalMaskRadius !== fadeRadius) {
-  signalMask = ctx.createRadialGradient(0, 0, 0, 0, 0, fadeRadius);
-  signalMask.addColorStop(0, 'rgba(0,0,0,.98)');
-  signalMask.addColorStop(.24, 'rgba(0,0,0,.96)');
-  signalMask.addColorStop(.48, 'rgba(0,0,0,.85)');
-  signalMask.addColorStop(.70, 'rgba(0,0,0,.55)');
-  signalMask.addColorStop(.89, 'rgba(0,0,0,.15)');
-  signalMask.addColorStop(1, 'rgba(0,0,0,0)');
-  signalMaskRadius = fadeRadius;
- }
- ctx.save();
- ctx.translate(cx, cy);
- ctx.globalCompositeOperation = 'destination-out';
- ctx.fillStyle = signalMask;
- ctx.fillRect(-fadeRadius, -fadeRadius, fadeRadius * 2, fadeRadius * 2);
- ctx.restore();
- ctx.save();
- ctx.globalCompositeOperation = 'destination-over';
- ctx.fillStyle = signalPaint.atmosphere;
- ctx.fillRect(w * .93 - h * .5, h * .72 - h * .5, h, h);
- ctx.restore();
+ ctx.globalAlpha = 1;
 
  // A shallow, perspective-projected surface. Interfering expanding wavefronts,
  // directional reflections and irregular crest spacing suggest physical ripples.
+ const reflectionLight = introFade(970, 2230);
+ if (reflectionLight > 0) {
+ ctx.globalAlpha = reflectionLight;
  const floorY=cy+R*1.17;
  glow(cx-R*.09,floorY,R*1.55,'47,82,115',.13);
  for (let k = 0; k <= floorSegments; k++) floorLift[k] = Math.sin(floorAngles[k].angle * 4 + t * .48) * R * .004;
@@ -440,22 +549,59 @@ if (canvas) {
   ctx.lineWidth = Math.max(.8, s) * 1.2;
   ctx.stroke();
  }
+ ctx.globalAlpha = 1;
+ }
+
+ // Clear the market waves, candles and reflections before painting the sphere.
+ fadeBackground(cx, cy, R, grown);
+ ctx.save();
+ ctx.globalAlpha = marketLight;
+ ctx.globalCompositeOperation = 'destination-over';
+ ctx.fillStyle = signalPaint.atmosphere;
+ ctx.fillRect(w * .93 - h * .5, h * .72 - h * .5, h, h);
+ ctx.restore();
+
+ // The steady-state particles grow from the decision point with staggered starts.
+ if (formation > 0) {
+ const forming = formation < 1;
+ const seedLight = smooth(unit(formation / .16)) * (1 - grown) ** 2;
+ if (seedLight > 0) glow(cx, cy, R * (.18 + grown * .22), '116,185,239', seedLight * .43);
+ const bodyRadius = R * grown;
+ const turn = (1 - grown) * .50;
+ const turnCos = Math.cos(turn), turnSin = Math.sin(turn);
  // Moving patches of light reveal the volume where its particles collect.
  const highlights = [.49, 2.64, 5.17].map((phase, i) => {
   const angle = phase + t * (.18 + i * .075);
   const radius = sampledSurface(angle) * .93;
   const x = radius * Math.cos(angle), y = radius * Math.sin(angle);
-  glow(cx + x * R, cy + y * R, R * .29, i === 1 ? '140,111,194' : '112,179,232', .115);
+  glow(cx + x * bodyRadius, cy + y * bodyRadius, R * .29, i === 1 ? '140,111,194' : '112,179,232', .115 * grown);
   return { x, y };
  });
- for (const { x, y, flash } of fronts) {
-  if (flash <= 0) continue;
-  glow(cx + x * R, cy + y * R, R * .22, '152,208,255', flash * .59);
-  dot(cx + x * R, cy + y * R, Math.max(.9, s * 1.7) * (.60 + flash * .40), `rgba(227,243,255,${flash * .90})`);
+ for (const { x, y, flash, cue } of fronts) {
+  const hitX = cx + x * R, hitY = cy + y * R;
+  if (flash > 0) {
+   glow(hitX, hitY, R * .22, '152,208,255', flash * .59);
+   dot(hitX, hitY, Math.max(.9, s * 1.7) * (.60 + flash * .40), `rgba(227,243,255,${flash * .90})`);
+  }
+  if (cue > 0) {
+   ctx.beginPath();
+   ctx.arc(hitX, hitY, R * (.055 + .15 * (1 - cue)), 0, TAU);
+   ctx.lineWidth = Math.max(.8, s * 1.15);
+   ctx.strokeStyle = `rgba(178,221,252,${.62 * cue ** 1.5})`;
+   ctx.stroke();
+  }
  }
 
  const a=t*.21+px*.15,ca=Math.cos(a),sa=Math.sin(a),tilt=.27+py*.18,ct=Math.cos(tilt),st=Math.sin(tilt);
  for (const [x, y, z, noise, size, thickness] of globe) {
+  let distance = R, presence = 1;
+  if (forming) {
+   const birth = (1 - noise) * .67;
+   const gathering = unit((formation - birth) / (1 - birth));
+   if (gathering === 0) continue;
+   distance *= .025 + .975 * smooth(gathering);
+   presence = smooth(unit(gathering * 3.4));
+  }
   const xx = x * ca - z * sa, zz = x * sa + z * ca;
   const yy = y * ct - zz * st, depth = y * st + zz * ct;
   if (depth < 0 && noise < .79) continue;
@@ -463,7 +609,7 @@ if (canvas) {
   const band = .5 + .5 * Math.sin(xx * 11 + yy * 7 + t * .35 + Math.sin(yy * 9) * 1.8);
   const patch = .5 + .5 * Math.sin(xx * 17 - yy * 12 + zz * 5);
   const alpha = (.29 + edge * .52) * (.45 + .55 * band) * (.49 + .51 * patch) * (.62 + noise * .66);
-  const radius = (.39 + size ** 2 * .88) * Math.max(.67, s);
+  const radius = (.49 + size ** 2 * .90) * Math.max(.67, s);
   const u = xx * thickness, v = yy * thickness;
   let xOffset = 0, yOffset = 0, light = 0;
   for (const ripple of fronts) {
@@ -482,7 +628,7 @@ if (canvas) {
    light += ripple.energy * (crest * (.46 + patch * .40) + rebound * band * .16);
   }
   if (pointerForce) {
-   const dx = u - cursor.x, dy = v - cursor.y, distanceSquared = dx * dx + dy * dy;
+   const dx = u - pressurePoint.x, dy = v - pressurePoint.y, distanceSquared = dx * dx + dy * dy;
    if (distanceSquared < .62 ** 2) {
     const distance = Math.sqrt(distanceSquared);
     const pressure = pointerForce * (1 - distance / .62) ** 1.8 * (.77 + .23 * Math.max(0, depth));
@@ -501,14 +647,25 @@ if (canvas) {
    light += Math.max(0, 1 - (dx * dx + dy * dy) / .15) ** 2 * .35;
   }
   const depthShade = depth < 0 ? .34 + .16 * (1 + depth) : 1;
-  const luminance = Math.min(1, (alpha + light) * depthShade);
-  dot(cx + (u * (1 + strain) + xOffset * limit) * R,
-   cy + (v * (1 + strain) + yOffset * limit) * R,
+  const particleAlpha = alpha + .08 * (1 - Math.min(1, alpha));
+  const luminance = Math.min(1, (particleAlpha + light) * depthShade) * presence;
+  let dx = u * (1 + strain) + xOffset * limit, dy = v * (1 + strain) + yOffset * limit;
+  if (forming) {
+   const rotatedX = dx * turnCos - dy * turnSin;
+   dy = dy * turnCos + dx * turnSin;
+   dx = rotatedX;
+  }
+  dot(cx + dx * distance, cy + dy * distance,
    radius * (1 + Math.min(.6, light) * .48), `rgba(167,210,239,${luminance})`);
  }
+ }
  // Far-side orbits show through the particles with softly reduced contrast.
+ const orbitLight = introFade(1070, 2250);
+ if (orbitLight > 0) {
+ ctx.globalAlpha = orbitLight;
+ const orbitRadius = R * (.46 + .54 * grown);
  for(let j=0;j<orbits.length;j++){
-  const o=orbits[j],angle=o.angle+.03*Math.sin(t*.1+o.phase),rx=R*o.rx,ry=R*o.ry,ox=cx+o.offset*R,oy=cy-R*o.offset*.5;
+  const o=orbits[j],angle=o.angle+.03*Math.sin(t*.1+o.phase),rx=orbitRadius*o.rx,ry=orbitRadius*o.ry,ox=cx+o.offset*orbitRadius,oy=cy-orbitRadius*o.offset*.5;
   const rotationCos = Math.cos(angle), rotationSin = Math.sin(angle);
   const position = (cosine, sine) => {
    const X = rx * cosine, Y = ry * sine;
@@ -546,17 +703,21 @@ if (canvas) {
    glow(x,y,(6+p.r*4)*s,j===2?'137,119,177':'112,163,201',light*.42);dot(x,y,p.r*s,`rgba(207,224,237,${light})`);
   }
  }
+ }
  // Irregularly sampled foreground, fading with depth, without a point grid.
+ ctx.globalAlpha = reflectionLight;
  for(const p of groundDust){const depth=p.d,x=p.u*w,y=h*(.77+depth*.25)+h*.035*Math.sin(p.u*TAU*1.31+t*.32+depth*3)+h*.019*Math.sin(p.u*TAU*3.2-depth*4);const patch=.38+.62*Math.sin(p.u*16+depth*7)**2;dot(x,y,p.r*(.65+depth*.7)*Math.max(.65,s),`rgba(${p.u>.72?'135,128,168':'100,153,190'},${fade(x)*p.a*patch*(1-depth*.7)})`);}
  // Only a little cursor movement carries into the surrounding stars.
+ ctx.globalAlpha = introFade(280, 1040);
  for(const p of stars){let x=((p.x+t*(.005+p.v*.007))%1)*w,y=(p.y*.82+.06)*h+Math.sin(t*.65+p.p)*8*s;const dx=x-mx,dy=y-my,d=Math.hypot(dx,dy),rad=72*s;let fx=0,fy=0;if(active&&d<rad&&d>1){const force=(1-d/rad)*3.5*s;fx=dx/d*force;fy=dy/d*force;}p.dx+=(fx-p.dx)*.10;p.dy+=(fy-p.dy)*.10;x+=p.dx;y+=p.dy;const alpha=fade(x)*(.13+.34*(.5+.5*Math.sin(t*.9+p.p)));dot(x,y,p.r*s,`rgba(165,222,255,${alpha})`);}
+ ctx.globalAlpha = 1;
  if (pulses.length) {
   pulses = pulses.filter(pulse => now < pulse.end + sparkLifetime);
   for (const pulse of pulses) {
    if (now >= pulse.start) drawPulse(pulse, now, cx, R, s, wave, fade);
   }
  }
- if(!motion.matches&&visible&&!document.hidden)raf=requestAnimationFrame(frame);
+ queueFrame();
  }
  function restart(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;if(w&&h)frame(performance.now());}
  function resize() {
@@ -572,7 +733,6 @@ if (canvas) {
   ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
   signalPaint = createSignalPaint();
   signalMaskRadius = 0;
-  art.classList.add('has-field');
   if (visible && !document.hidden) restart();
  }
  new ResizeObserver(resize).observe(canvas);
@@ -602,6 +762,22 @@ if (canvas) {
   if (!spherePoint(clientX - rect.left, clientY - rect.top)) return;
   hero.dispatchEvent(new CustomEvent('trident:signal', { detail: { clientX, clientY } }));
  });
- motion.addEventListener('change',()=>{active=false;cursor.pressure=0;px=py=0;t=0;pulses=[];ripples=[];restart();});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}else if(visible)restart();});resize();
+ motion.addEventListener('change', () => {
+  active = false;
+  cursor.pressure = 0;
+  px = py = 0;
+  t = 0;
+  pulses = [];
+  ripples = [];
+  dragPreview = null;
+  restart();
+ });
+ document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+   if (raf) cancelAnimationFrame(raf);
+   raf = 0;
+  } else if (visible) restart();
+ });
+ resize();
  }
 }
