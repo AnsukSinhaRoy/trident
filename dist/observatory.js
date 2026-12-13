@@ -107,43 +107,60 @@ if (canvas) {
  let pendingPointer = null;
  let pointerFrame = 0;
  const cursor = { x: 0, y: 0, pressure: 0 };
- const previewTiming = { firstClick: 170, drag: 345, secondClick: 1220, end: 1690 };
+ const signalSteps = hero.querySelectorAll('.signal-flow li');
+ const previewTaps = [170, 1110, 2050];
+ const previewHold = 175;
  let dragPreview = null;
 
  function startDragPreview(now) {
   const direction = Math.random() < .5 ? -1 : 1;
   dragPreview = {
    started: now,
-   from: { x: direction * (.53 + Math.random() * .11), y: -.39 },
-   to: { x: -direction * (.49 + Math.random() * .09), y: -.31 },
-   clicked: false
+   points: [
+    { x: direction * (.53 + Math.random() * .11), y: -.39 },
+    { x: -direction * (.49 + Math.random() * .09), y: -.31 },
+    { x: -direction * (.34 + Math.random() * .13), y: .48 }
+   ],
+   nextTap: 0
   };
+  hero.classList.add('signal-flow-sequencing');
+ }
+
+ function finishDragPreview() {
+  dragPreview = null;
+  hero.classList.remove('signal-flow-sequencing');
  }
 
  function updateDragPreview(now) {
   if (!dragPreview) return null;
-  const { started, from, to } = dragPreview;
+  const { started, points } = dragPreview;
   const age = now - started;
-  const { firstClick, drag, secondClick, end } = previewTiming;
-  if (age >= end) {
-   dragPreview = null;
+  if (age >= previewTaps.at(-1) + 450) {
+   finishDragPreview();
    return null;
   }
-  if (!dragPreview.clicked && age >= firstClick) {
-   emitSignal(started + firstClick, from, true);
-   dragPreview.clicked = true;
+  let { nextTap } = dragPreview;
+  while (nextTap < previewTaps.length && age >= previewTaps[nextTap]) {
+   emitSignal(started + previewTaps[nextTap], points[nextTap], true);
+   signalSteps[nextTap]?.classList.add('signal-step-revealed');
+   nextTap++;
   }
-  if (age >= secondClick) {
-   emitSignal(started + secondClick, to, true);
-   dragPreview = null;
+  if (nextTap === previewTaps.length) {
+   finishDragPreview();
    return null;
   }
-  if (age < drag) return null;
-  const travel = (age - drag) / (secondClick - drag);
+  dragPreview.nextTap = nextTap;
+  if (nextTap === 0) return null;
+  const dragStart = previewTaps[nextTap - 1] + previewHold;
+  if (age < dragStart) return null;
+  const from = points[nextTap - 1];
+  const to = points[nextTap];
+  const travel = (age - dragStart) / (previewTaps[nextTap] - dragStart);
   const progress = smooth(travel);
+  const curve = Math.sin(progress * Math.PI);
   return {
-   x: from.x + (to.x - from.x) * progress,
-   y: from.y + (to.y - from.y) * progress - .23 * Math.sin(progress * Math.PI),
+   x: from.x + (to.x - from.x) * progress + (nextTap === 2 ? Math.sign(from.x) * .17 * curve : 0),
+   y: from.y + (to.y - from.y) * progress - (nextTap === 1 ? .23 * curve : 0),
    pressure: .88 * smooth(unit(Math.min(travel, 1 - travel) * 10))
   };
  }
@@ -189,7 +206,7 @@ if (canvas) {
  hero.addEventListener('trident:signal', event => {
   if (motion.matches) return;
   finishIntro();
-  dragPreview = null;
+  finishDragPreview();
   const rect = event.detail?.clientX !== undefined && canvas.getBoundingClientRect();
   const hit = rect && spherePoint(event.detail.clientX - rect.left, event.detail.clientY - rect.top);
   const angle = Math.random() * TAU;
@@ -261,9 +278,7 @@ if (canvas) {
   mx = clientX - rect.left;
   my = clientY - rect.top;
   active = !motion.matches;
-  const overSphere = Boolean(spherePoint(mx, my));
-  if (overSphere) dragPreview = null;
-  hero.classList.toggle('engine-hover', overSphere);
+  hero.classList.toggle('engine-hover', Boolean(spherePoint(mx, my)));
  }
 
  function drawPulse(pulse, now, cx, radius, scale, wave, fade) {
@@ -411,7 +426,7 @@ if (canvas) {
   cursor.y += (point.y - cursor.y) * follow;
  }
  cursor.pressure += ((point ? 1 : 0) - cursor.pressure) * follow;
- const pressurePoint = preview ?? cursor;
+ const pressurePoint = preview && !point ? preview : cursor;
  const pointerForce = pressurePoint.pressure > .004 ? pressurePoint.pressure : 0;
  const fade=x=>Math.min(1,Math.max(0,x/w*4.2))*Math.min(1,(w-x)/w*15+.2);
  function waveProfile(x,j,clock,profile={}){
@@ -769,7 +784,7 @@ if (canvas) {
   t = 0;
   pulses = [];
   ripples = [];
-  dragPreview = null;
+  finishDragPreview();
   restart();
  });
  document.addEventListener('visibilitychange', () => {

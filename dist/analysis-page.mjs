@@ -1,5 +1,6 @@
-import {calculatePerformance} from './metrics.mjs';
+import {calculatePerformance} from './metrics.mjs?v=session-net';
 import {researchMetrics} from './research-metrics.mjs';
+import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker,compareAgents} from './portfolio.mjs?v=agent-reports';
 const $=id=>document.getElementById(id);
 const cash=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
 const money=n=>n==null?'—':cash.format(n);
@@ -13,6 +14,9 @@ const tone=n=>n>0?'gain':n<0?'loss':'';
 const signed=n=>`<span class="${tone(n)}">${money(n)}</span>`;
 const compact=n=>n===0?'0':Math.abs(n)>=100000?`${+(n/100000).toFixed(1)}L`:Math.abs(n)>=1000?`${+(n/1000).toFixed(1)}k`:String(Math.round(n));
 let current=null,lastText='';
+let currentAgent;
+let pending = false;
+const requestedAgent = new URLSearchParams(location.search).get('agent');
 const summary = $('analysis-stats');
 const plots = new Map([[$('daily-chart'), 'bars'], [$('sensitivity-chart'), 'line']]);
 const chartLayout = new WeakMap();
@@ -31,6 +35,7 @@ const nearby = new IntersectionObserver(entries => {
 }, {rootMargin: '320px 0px'});
 
 function drawChart(el) {
+  if (!current) return;
   const mode = plots.get(el);
   const rows = current.daily;
   const w = Math.max(220, el.clientWidth);
@@ -46,7 +51,15 @@ function drawChart(el) {
   const count=w<450?3:6;const indexes=[...new Set(Array.from({length:count},(_,i)=>Math.round(i*(rows.length-1)/(count-1))))];
   const labels=indexes.map((i,j)=>`<text x="${mode==='bars'?x(i):lineX(i+1)}" y="${h-7}" text-anchor="${j===0?'start':j===indexes.length-1?'end':'middle'}">${shortDate(rows[i].day)}</text>`);
   let marks='';
-  if(mode==='bars')marks=rows.map((d,i)=>{const v=y(d.net),zero=y(0);return `<rect class="daily-bar ${d.excluded?'exceptional':d.net<0?'negative':'positive'}" tabindex="0" role="img" aria-label="${dayLabel(d.day)}: ${money(d.net)}${d.excluded?', contains flagged trades':''}" data-index="${i}" x="${x(i)-Math.max(.6,dx*.36)}" y="${Math.min(v,zero)}" width="${Math.max(1,dx*.72)}" height="${Math.max(1,Math.abs(v-zero))}"><title>${dayLabel(d.day)}: ${money(d.net)}</title></rect>`}).join('');
+  if (mode === 'bars') marks = rows.map((d, i) => {
+    const v = y(d.net), zero = y(0);
+    const tone = d.excluded ? 'exceptional' : d.net < 0 ? 'negative' : 'positive';
+    return `<a class="daily-session-link" href="${ledgerURL(currentAgent, d.day).replaceAll('&', '&amp;')}" data-index="${i}" aria-label="View trades for ${dayLabel(d.day)}. Net P&amp;L ${money(d.net)}${d.excluded ? '. Contains flagged trades.' : ''}">
+      <title>${dayLabel(d.day)} · ${money(d.net)}</title>
+      <rect class="daily-bar ${tone}" x="${x(i)-Math.max(.6,dx*.36)}" y="${Math.min(v,zero)}" width="${Math.max(1,dx*.72)}" height="${Math.max(1,Math.abs(v-zero))}"/>
+      <rect x="${lineX(i)}" y="${top}" width="${dx}" height="${bottom-top}" fill="transparent"/>
+    </a>`;
+  }).join('');
   else {const path=key=>`M ${lineX(0)} ${y(0)} `+rows.map((d,i)=>`L ${lineX(i+1)} ${y(d[key])}`).join(' ');marks=`<path d="${path('full')}" class="series-full"/><path d="${path('adjusted')}" class="series-adjusted"/>`+rows.map((d,i)=>`<rect class="chart-hit" tabindex="0" role="img" data-index="${i}" aria-label="${dayLabel(d.day)}: all ${money(d.full)}, excluding flagged trades ${money(d.adjusted)}" x="${lineX(i)}" y="${top}" width="${dx}" height="${bottom-top}"><title>${dayLabel(d.day)}: all ${money(d.full)}; adjusted ${money(d.adjusted)}</title></rect>`).join('');}
   el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="group" aria-label="${mode==='bars'?'Daily net profit and loss':'Cumulative profit comparison'}">${ticks.join('')}${marks}${labels.join('')}</svg>`;
   if (!old && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -58,12 +71,16 @@ function drawChart(el) {
 }
 function table(headers,rows,caption){return `<table class="analysis-table"><caption class="sr-only">${caption}</caption><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<th scope="row">${v}</th>`:`<td data-label="${headers[i]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
 function groupTable(groups,caption){return table(['Group','Trades','Win rate','Net P&amp;L','Avg / trade'],groups.map(g=>[g.label,g.count,g.winRate==null?'—':`<div class="rate-cell"><span>${pct(g.winRate)}</span><span class="rate-track"><i style="width:${g.winRate*100}%"></i></span></div>`,g.count?signed(g.net):'—',g.count?signed(g.mean):'—']),caption);}
-function render(p,m,capital){
+function render(p,m){
   current=m;const n=p.trades.length;const first=m.daily[0].day,last=m.daily.at(-1).day;
   $('archive-period').textContent=`${dayLabel(first)} – ${dayLabel(last)} · ${m.daily.length} sessions`;
-  const values = [money(m.full), n, `${m.positiveDays} / ${m.daily.length}`, pct(p.winRate)];
+  const values = [money(m.full), pct(p.net / p.startingCapital), money(p.drawdown), n];
   summary.querySelectorAll('dd').forEach((value, i) => { value.textContent = values[i]; });
-  $('daily-table').innerHTML=table(['Session','Net P&amp;L','Adjusted net','Flagged trades','Cumulative'],m.daily.map(d=>[dayLabel(d.day),signed(d.net),signed(d.adjustedNet),d.excludedCount,money(d.full)]),'Daily profit and loss');
+  $('daily-insight').textContent = `${m.positiveDays} of ${m.daily.length} recorded sessions finished with a net gain. The chart includes days with zero trades.`;
+  $('expectancy-lead').textContent = n
+    ? `${pct(p.winRate)} of closed trades were profitable after simulated charges. Compare the mean payoff with the median.`
+    : 'Compare the mean payoff with the median trade outcome.';
+  $('daily-table').innerHTML=table(['Session','Net P&amp;L','Adjusted net','Flagged trades','Cumulative'],m.daily.map(d=>[`<a href="${ledgerURL(p,d.day).replaceAll('&','&amp;')}">${dayLabel(d.day)}</a>`,signed(d.net),signed(d.adjustedNet),d.excludedCount,money(d.full)]),'Daily profit and loss');
   const removed=m.full-m.adjusted; const share=m.full!==0?removed/m.full:null;const retained=m.full!==0?m.adjusted/m.full:null;
   const f=m.fullStats,a=m.adjustedStats,r=m.outlierRule;
   $('sensitivity-stats').innerHTML=terms([['All trades',money(m.full)],['Flagged trades',`${m.excluded.length} / ${n}`],['Excluded net gains',money(removed)],['Share of full net P&L retained',pct(retained)],['Remaining net P&L',money(m.adjusted)]]);
@@ -93,18 +110,99 @@ function render(p,m,capital){
   }
 }
 
+const comparePicker = $('compare-agent');
+let comparisons = new Map();
+
+function renderComparison() {
+  const selection = comparisons.get(comparePicker.value);
+  if (!selection) return;
+  const { agent, result } = selection;
+  const { days, values, stats } = result;
+  $('compare-period').textContent = `${dayLabel(days[0])} – ${dayLabel(days.at(-1))} · ${days.length} shared ${days.length === 1 ? 'session' : 'sessions'}`;
+
+  const plot = $('compare-chart');
+  const width = Math.max(240, plot.clientWidth);
+  const height = width < 450 ? 190 : 250;
+  const left = 48, right = width - 11, top = 14, bottom = height - 10;
+  const points = values.flat();
+  const low = Math.min(98, ...points);
+  const high = Math.max(102, ...points);
+  const y = value => bottom - (value - low) / (high - low) * (bottom - top);
+  const x = index => left + (right - left) * index / (values.length - 1);
+  const ticks = [high, (high + low) / 2, low].map(value => `
+    <line x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}" class="plot-grid"/>
+    <text x="${left - 7}" y="${y(value) + 4}" text-anchor="end">${value.toFixed(1)}</text>`).join('');
+  const lines = [0, 1].map(index => {
+    const coords = values.map((pair, i) => `${x(i)},${y(pair[index])}`).join(' ');
+    return `<polyline class="comparison-series series-${index}" points="${coords}"/>`;
+  }).join('');
+  plot.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Normalized closing NAV for the two agents. Values are summarized in the table.">${ticks}${lines}</svg>`;
+
+  // Agent names come from the archive. Use text nodes in the chart key.
+  const body = $('compare-table');
+  body.innerHTML = table(['Agent', 'Net return', 'Closing drawdown'],
+    stats.map(row => ['', pct(row.netReturn), pct(row.drawdown)]), 'Comparison over the shared sessions');
+  body.querySelectorAll('tbody th').forEach((cell, index) => {
+    const swatch = document.createElement('i');
+    swatch.className = `comparison-swatch series-${index}`;
+    swatch.setAttribute('aria-hidden', 'true');
+    cell.append(swatch, [currentAgent, agent][index].name);
+  });
+}
+
+function configureComparison(agents, profile) {
+  comparisons = new Map(agents.flatMap(agent => {
+    if (!agent.hasResults || agent.key === profile.key) return [];
+    const result = compareAgents(profile, agent);
+    return result ? [[agent.key, { agent, result }]] : [];
+  }));
+  $('agent-comparison').hidden = !comparisons.size;
+  $('compare-link').hidden = !comparisons.size;
+  const previous = comparePicker.value;
+  comparePicker.replaceChildren(...Array.from(comparisons.values(), ({agent}) => new Option(agent.name, agent.key)));
+  if (comparisons.has(previous)) comparePicker.value = previous;
+  renderComparison();
+}
+
+comparePicker.addEventListener('change', renderComparison);
+new ResizeObserver(renderComparison).observe($('agent-comparison'));
+
 async function load() {
+  if (pending) return;
+  pending = true;
   try {
     const response = await fetch('data/portfolio.json', {cache: 'no-cache'});
     if (!response.ok) throw Error('Archive unavailable');
     const text = await response.text();
+    if (text === lastText) {
+      if (current) $('analysis-error').hidden = true;
+      return;
+    }
+    const agents = readAgents(text);
+    const agent = selectAgent(agents, requestedAgent);
+    configureAgentPicker($('report-agent-picker'), agents, agent, performanceURL);
+    $('report-agent-name').textContent = agent?.name ?? 'Agent';
+    document.title = `${agent?.name ?? 'Agent'} performance · Trident`;
+    if (!agent?.hasResults) {
+      current = null;
+      comparisons.clear();
+      $('archive-period').textContent = 'Research archive';
+      $('report-ledger').hidden = true;
+      $('report-content').hidden = true;
+      $('analysis-error').textContent = agent ? 'No recorded sessions for this agent yet.'
+        : agents.length ? 'This agent is not in the research archive.' : 'No agent records are available yet.';
+      $('analysis-error').hidden = false;
+      lastText = text;
+      return;
+    }
+    const profile = calculatePerformance(agent);
+    currentAgent = profile;
+    $('report-ledger').href = ledgerURL(profile);
+    $('report-ledger').hidden = false;
+    $('report-content').hidden = false;
+    render(profile, researchMetrics(profile));
+    configureComparison(agents, profile);
     $('analysis-error').hidden = true;
-    if (text === lastText) return;
-    const snapshot = JSON.parse(text);
-    const raw = snapshot.profiles?.find(p => p.id === 'trident');
-    if (snapshot.version !== 2 || !raw?.sessions?.length || !snapshot.startingCapital) throw Error('Invalid archive');
-    const profile = calculatePerformance(raw);
-    render(profile, researchMetrics(profile), snapshot.startingCapital);
     lastText = text;
   } catch {
     $('analysis-error').hidden = false;
@@ -116,9 +214,8 @@ async function load() {
       $('expiry-link').hidden = true;
     }
   } finally {
+    pending = false;
     summary.removeAttribute('aria-busy');
-    $('expiry-link').removeAttribute('aria-hidden');
-    $('expiry-link').removeAttribute('tabindex');
   }
 }
 void load();

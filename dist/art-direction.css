@@ -33,6 +33,16 @@ html{scroll-padding-bottom:calc(var(--dock-space,0px) + 12px)}
   .observatory-home .hero-copy > * { opacity: var(--intro-copy, 1); }
   .observatory-home .hero-copy > .actions:focus-within { opacity: 1; }
   .observatory-home :is(.signal-flow, .engine-label > span) { opacity: var(--intro-detail, 1); }
+  .observatory-intro-pending .observatory-home .signal-flow li,
+  .observatory-home .hero:is(.engine-starting, .signal-flow-sequencing) .signal-flow li:not(.signal-step-revealed) {
+    opacity: 0;
+  }
+  .observatory-home .signal-flow li.signal-step-revealed { animation: signal-step-reveal .5s var(--ease-ui) both; }
+  @keyframes signal-step-reveal {
+    from { opacity: 0; transform: translateY(5px); filter: blur(3px); }
+    55% { opacity: 1; filter: none; color: #e6f4ff; }
+    to { opacity: 1; transform: none; filter: none; }
+  }
   .observatory-home .engine-label > svg {
     translate: 0 calc((1 - var(--intro-detail, 1)) * var(--intro-mark-offset, 18px));
     scale: calc(2.05 - 1.05 * var(--intro-detail, 1));

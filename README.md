@@ -52,9 +52,11 @@ trident/
 └── vercel.json
 ```
 
-To publish new results, replace `dist/data/portfolio.json` with a reviewed snapshot, retaining the existing schema and including completed sessions even when no trades occur. The observatory recalculates its metrics from the updated records. Verified option expiry dates can optionally be provided as `expiry` (`YYYY-MM-DD`) on trade records to enable days-to-expiry analysis; missing dates are excluded from that analysis.
+To publish new results, replace `dist/data/portfolio.json` with a reviewed version 2 snapshot. Include completed sessions even when no trades occur. The homepage displays the latest recorded session, its total net P&L, and up to four closed trades ordered by exit time.
 
-The homepage shows one closed trade, selected by the latest exit timestamp. When exits tie, the later record in the snapshot wins. Include numeric `strike` and `optionType` (`CE` or `PE`) alongside `expiry` for a complete contract label. The elapsed time runs from the recorded exit, independent of when the snapshot was published.
+Add each agent version as a separate entry in `profiles`, with a stable `id`, display `name`, `startingCapital`, `sessions`, and `trades`. Set `family` to group versions in the directory. Optional `description`, `status`, `markets`, and `deployed` fields supply the directory metadata. Existing archives can still supply starting capital at the snapshot level. The original `trident` ID also resolves at `performance.html?agent=trident-1`.
+
+Agent reports link to the shared trade ledger with the selected agent and, when applicable, the session date. The comparison controls appear for agents with shared recorded sessions and a usable starting NAV. Verified `expiry` dates enable days-to-expiry analysis. Use a numeric `strike` and an `optionType` of `CE` or `PE` for complete contract labels.
 
 ## Research scope
 
@@ -64,8 +66,6 @@ Trident is an ongoing independent research effort. Its published performance com
 
 **Ansuk Sinha Roy** · [LinkedIn](https://www.linkedin.com/in/ansuksinharoy)
 
-## Light-only design
+## Appearance
 
-The website uses the paper-inspired light palette exclusively, with its original cinematic dark landing hero and coordinated navy/copper research banners. The mobile navigation dock and creator link remain unchanged. The theme switch and dark-mode styles have been removed. Performance and Methodology share the same compact responsive banner layout. The Methodology introduction has been shortened; the deployment date and execution details remain in the body. The landing animation and existing discoveries are unchanged.
-
-Portfolio data, research calculations and Vercel configuration are unchanged.
+The observatory uses a paper-inspired light palette with an animated landing hero and navy research banners.

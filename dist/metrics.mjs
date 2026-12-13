@@ -37,7 +37,7 @@ export function calculatePerformance(profile) {
       drawdown = Math.min(drawdown, marks.low - markedPeak, marks.drawdown);
       markedPeak = Math.max(markedPeak, marks.high);
     }
-    return { day, equity: equity / 100 };
+    return { day, equity: equity / 100, net: netByDay.get(day) / 100 };
   });
 
   const changes = [...netByDay.values()];
