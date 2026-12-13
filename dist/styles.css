@@ -651,8 +651,6 @@ footer { color: var(--ink); background: var(--ivory); border-color: var(--line);
 .secondary:hover,.hero-secondary:hover { background:#1c3a53; border-color:#9bd9ff; }
 .observatory-home .hero-art { position:absolute; inset:0 calc(-1 * clamp(20px,5vw,90px)) 0 28%; width:auto; height:100%; background:none; border:0; border-radius:0; padding:0; box-shadow:none; overflow:hidden; pointer-events:none; animation:none; }
 .observatory-art canvas { position:absolute; width:100%; height:100%; inset:0; mask-image:linear-gradient(90deg,transparent 0%,#000 25%); }
-.engine-fallback { position:absolute; left:61%; top:49%; width:33%; aspect-ratio:1; transform:translate(-50%,-50%); border:1px solid #8edfff; border-radius:50%; background:radial-gradient(circle at 30% 20%,#1e5276,#0b2139 70%,#527ca8); box-shadow:0 0 35px #65bdff50,inset 0 0 30px #7ab6f855; }
-.has-field .engine-fallback { display:none; }
 .engine-label { position:absolute; left:61%; top:49%; transform:translate(-50%,-50%); display:grid; justify-items:center; text-align:center; gap:9px; width:clamp(104px,10vw,158px); padding:12px 8px; color:#e8f6ff; background:radial-gradient(ellipse,#081c32d9,transparent 75%); font:500 clamp(10px,1.05vw,15px)/1.45 ui-monospace,Consolas,monospace; letter-spacing:.2em; }
 .engine-label::before,.engine-label::after { content:''; position:absolute; inset:0; background:linear-gradient(#a1c9e2,#a1c9e2) left top/13px 1px,linear-gradient(#a1c9e2,#a1c9e2) left top/1px 13px,linear-gradient(#a1c9e2,#a1c9e2) right bottom/13px 1px,linear-gradient(#a1c9e2,#a1c9e2) right bottom/1px 13px; background-repeat:no-repeat; opacity:.75; }
 .engine-label::after { transform:scaleX(-1); }
@@ -738,10 +736,9 @@ body { user-select:none; -webkit-user-select:none; }
  .observatory-home .actions { margin-top:21px; }
  .observatory-home .hero-art { inset:0; width:100%; height:100%; margin:0; }
  .observatory-art canvas { height:clamp(210px,43vw,290px); opacity:.69; mask-image:linear-gradient(90deg,transparent 0%,#0005 40%,#000 78%),linear-gradient(180deg,#000 0%,#000 48%,transparent 100%); mask-composite:intersect; }
- .engine-label,.engine-fallback { left:79%; top:clamp(88px,18.06vw,122px); }
+ .engine-label { left:79%; top:clamp(88px,18.06vw,122px); }
  .engine-label { width:76px; font-size:8px; gap:4px; padding:5px 3px; letter-spacing:.10em; color:#b1c6db; background:none; }
  .engine-label svg { width:14px; height:14px; } .engine-label::before,.engine-label::after { opacity:.2; }
- .engine-fallback { width:26%; opacity:.5; }
  .signal-flow { left:18px; right:18px; top:auto; bottom:24px; display:flex; align-items:center; gap:10px; font-size:9px; }
  .flow-title { margin:0; font-size:9px; white-space:nowrap; letter-spacing:.05em; }
  .signal-flow ol { display:flex; flex-wrap:wrap; gap:3px 9px; }
@@ -769,7 +766,6 @@ body { user-select:none; -webkit-user-select:none; }
 .observatory-home .hero-art { background:none; }
 .observatory-art canvas { opacity:.96; }
 .engine-label { background:radial-gradient(ellipse,#060c16bd,transparent 76%); }
-.engine-fallback { background:radial-gradient(circle at 30% 20%,#253d54,#080e19 72%,#395873); border-color:#57728c; box-shadow:0 0 24px #6599c02b,inset 0 0 22px #7aa6c833; }
 @media(max-width:760px){.observatory-art canvas{opacity:.76;} .engine-label{background:none;}}
 
 
@@ -785,7 +781,6 @@ body { user-select:none; -webkit-user-select:none; }
  .observatory-home .observatory-art canvas{position:absolute;inset:0;width:100%;height:calc(100% - 37px);opacity:.94;mask-image:linear-gradient(180deg,transparent 0%,#000 10%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 10%,#000 82%,transparent 100%)}
  .observatory-home .engine-label{display:grid;left:50%;top:calc((100% - 37px)*.43);width:88px;padding:6px 4px;font-size:9px;gap:4px;letter-spacing:.12em;background:radial-gradient(ellipse,#060c16a0,transparent 76%)}
  .observatory-home .engine-label svg{width:16px;height:16px}
- .observatory-home .engine-fallback{left:50%;top:calc((100% - 37px)*.43);width:min(48%,174px);opacity:.85}
  .observatory-home .signal-flow{position:absolute;inset:auto 18px 3px;margin:0 auto;max-width:440px;display:block;padding:0;border:0;background:none;text-align:center}
  .observatory-home .signal-flow::before,.observatory-home .flow-title{display:none}
  .observatory-home .signal-flow ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}

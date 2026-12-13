@@ -1,7 +1,19 @@
 /* Compact editorial headers. Only the main landing hero carries immersive animation. */
-:root .research-banner[data-banner=performance]{--banner-bg:#0b1422;--banner-mid:#12253a;--banner-glow:#233e59;--banner-accent:#a4d5f4;--banner-secondary:#bbd0e2;--banner-edge:#40576d}
-:root .research-banner[data-banner=methodology]{--banner-bg:#181519;--banner-mid:#30232a;--banner-glow:#53362b;--banner-accent:#f0c29a;--banner-secondary:#e2c8b7;--banner-edge:#705447}
-:root .research-banner[data-banner]{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 100% 20%,var(--banner-glow),transparent 62%),linear-gradient(110deg,var(--banner-bg),var(--banner-mid));color:#f5f6fa;border-bottom:1px solid var(--banner-edge)}
+:root .research-banner[data-banner] {
+  --banner-bg: #0b1422;
+  --banner-mid: #12253a;
+  --banner-glow: #233e59;
+  --banner-accent: #a4d5f4;
+  --banner-secondary: #bbd0e2;
+  --banner-edge: #40576d;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 100% 20%, var(--banner-glow), transparent 62%),
+              linear-gradient(110deg, var(--banner-bg), var(--banner-mid));
+  color: #f5f6fa;
+  border-bottom: 1px solid var(--banner-edge);
+}
 :root .research-banner[data-banner]::before{content:none;animation:none}
 :root .research-banner .research-banner-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,260px);align-items:center;gap:clamp(20px,4vw,64px);padding-block:clamp(22px,2.5vw,36px);min-height:0}
 .research-banner-copy{min-width:0}
