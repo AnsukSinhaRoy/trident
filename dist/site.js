@@ -152,7 +152,8 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
     document.querySelector('#overview-report').href = performanceURL(profile);
     canvas.setAttribute('aria-label', `${profile.name} closing NAV`);
     document.querySelector('#chart-period').textContent = `${profile.daily.length} recorded ${profile.daily.length === 1 ? 'session' : 'sessions'}`;
-    document.querySelector('#chart-value').textContent = rupees.format(startingCapital + profile.net);
+    const currentNAV = rupees.format(startingCapital + profile.net);
+    document.querySelector('#chart-value').textContent = currentNAV;
     document.querySelector('#chart-caption').textContent = `Starting NAV ${cash(startingCapital)}`;
     const deployed = document.querySelector('#deployment-stamp time');
     deployed.dateTime = profile.deployed ?? profile.daily[0].day;
@@ -162,7 +163,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       range(profile.daily)
     ]);
     fillStats('#outcome', [
-      rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees), rupees.format(profile.net)
+      currentNAV, rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees), rupees.format(profile.net)
     ]);
     fillStats('#metrics', [
       profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),

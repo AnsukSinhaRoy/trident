@@ -112,7 +112,7 @@ figcaption { display: flex; justify-content: space-between; gap: 6px 15px; flex-
 .result-summary dl > div:last-child { margin-top: 3px; padding-block: 14px 0; border-top-color: #aa9d83; }
 .result-summary dt, .metric-grid dt { color: var(--muted); font-size: 13px; font-weight: 650; }
 .result-summary dd { font-size: clamp(.95rem, 1.65vw, 1.28rem); font-weight: 730; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.result-summary dl > div:nth-child(3) dd { color: #854c33; }
+.result-summary .nav-charges dd { color: #854c33; }
 .result-summary dl > div:last-child dt { color: var(--ink); font-size: 15px; }
 .result-summary dl > div:last-child dd { color: #5c3b15; font-size: clamp(1.25rem, 2.25vw, 2.05rem); letter-spacing: -.05em; }
 .reference-return { margin-top: 11px; color: var(--muted); font-size: 13px; text-align: right; }
@@ -543,7 +543,7 @@ a:focus-visible,button:focus-visible,canvas:focus-visible,summary:focus-visible 
 .result-summary { background: var(--ivory); padding: 22px; }
 .result-summary dl>div { border-color: var(--line); }
 .result-summary dl>div:last-child { border-top-color: #b8c9da; }
-.result-summary dl>div:nth-child(3) dd { color: #935044; }
+.result-summary .nav-charges dd { color: #935044; }
 .result-summary dl>div:last-child dd { color: var(--bronze); }
 .result-summary dd,.metric-grid dd { font-weight: 650; }
 .chart-tooltip { background: var(--night); color: #fff; border: 1px solid #587b9c; border-radius: 4px; }
