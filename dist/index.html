@@ -18,12 +18,12 @@
   <title>Trident · Fully automated options trading agent</title>
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=hero-copy">
+  <link rel="stylesheet" href="styles.css?v=current-nav">
   <link rel="stylesheet" href="design-system.css">
   <link rel="stylesheet" href="midnight.css">
   <link rel="stylesheet" href="art-direction.css?v=hero-signal-flow">
   <link rel="stylesheet" href="publication.css">
-  <script type="module" src="site.js?v=recorded-sessions"></script>
+  <script type="module" src="site.js?v=current-nav"></script>
   <script type="module" src="interface.js"></script>
   <script type="module" src="delight.js"></script>
   <script type="module" src="observatory.js?v=hero-signal-flow"></script>
@@ -94,9 +94,10 @@
           <aside class="result-summary overview-breakdown" aria-labelledby="outcome-title">
             <h3 id="outcome-title">NAV breakdown</h3>
             <dl id="outcome">
+              <div><dt>Current NAV</dt><dd></dd></div>
               <div><dt>Starting capital</dt><dd></dd></div>
               <div><dt>Gross profit</dt><dd></dd></div>
-              <div><dt>Charges paid</dt><dd></dd></div>
+              <div class="nav-charges"><dt>Charges paid</dt><dd></dd></div>
               <div><dt>Net profit</dt><dd></dd></div>
             </dl>
           </aside>
