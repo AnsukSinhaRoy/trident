@@ -143,8 +143,8 @@ async function load() {
       throw Error('Historical records unavailable');
     }
     if (agent?.backtest) {
-      const ticks = Boolean(tickView && (agent.replay || agent.hasResults));
-      const family = agents.filter(v => v.family === agent.family && v.backtest && (!ticks || v.hasResults || v.replay));
+      const ticks = Boolean(tickView && agent.hasResults);
+      const family = agents.filter(v => v.family === agent.family && v.backtest && (!ticks || v.hasResults));
       const comparing = query.get('compare') === 'family' && family.length > 1;
       const link = $('family-link');
       const single = performanceURL(agent);
@@ -153,7 +153,7 @@ async function load() {
       link.textContent = comparing ? 'View ' + agent.name : 'Compare ' + agent.family + ' versions';
       link.insertAdjacentHTML('afterbegin', icon(comparing ? 'previous' : 'compare'));
       link.href = (comparing ? single : multiple) + (ticks ? '&view=ticks' : '');
-      const account = ticks ? agent.replay ?? paperAccount(profile) : agent.backtest;
+      const account = ticks ? paperAccount(profile) : agent.backtest;
       $('record-tabs').hidden = false;
       $('history-link').href = comparing ? multiple : single;
       $('replay-link').href = (comparing ? multiple : single) + '&view=ticks';
@@ -167,7 +167,7 @@ async function load() {
         lastText = text;
         return;
       }
-      $('replay-link').hidden = !agent.replay && !agent.hasResults;
+      $('replay-link').hidden = !agent.hasResults;
       $(ticks ? 'replay-link' : 'history-link').setAttribute('aria-current', 'page');
       $('account').hidden = false;
       showAccount(account, agents, Boolean(ticks), agent);
@@ -189,6 +189,10 @@ async function load() {
     }
     currentAgent = profile ?? calculatePerformance(agent);
     $('report-ledger').href = ledgerURL(currentAgent);
+    $('latest-trades').href = ledgerURL(currentAgent, currentAgent.daily.at(-1).day);
+    $('latest-trades').textContent = 'View trades for ' + dayLabel(currentAgent.daily.at(-1).day);
+    document.querySelector('.analysis-disclosure').textContent =
+      (agent.tickReplay ? 'Tick replay' : 'Paper trading') + ' · Net P&L after simulated charges';
     $('report-ledger').hidden = false;
     $('report-content').hidden = false;
     summary.hidden = Boolean(agent.backtest);

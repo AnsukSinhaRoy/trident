@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {periodStats, periods, paperAccount, sharedWindow, navSeries} from '../dist/research.mjs';
-import {readAgents, selectAgent} from '../dist/portfolio.mjs';
+import {readAgents, selectAgent, latestSession, ledgerURL} from '../dist/portfolio.mjs';
 import {calculatePerformance} from '../dist/metrics.mjs';
 
 const data = name => readFileSync(new URL('../dist/data/' + name + '.json', import.meta.url), 'utf8');
@@ -42,30 +42,65 @@ test('account analysis matches the five annual rows and daily-close risk figures
     ['1.74','3.92',-691526,'2024-02-07','2024-04-25',357,413,463]);
 });
 
-test('tick accounts are independent of backtests and the original ledger still resolves', () => {
+test('all tick accounts reconcile through the same session and keep their capital bases', () => {
   const ledger = readAgents(data('portfolio'));
-  const paper = paperAccount(calculatePerformance(selectAgent(ledger, 'trident-1')));
-  assert.equal(paper.start, 500000);
-  assert.equal(paper.trades, selectAgent(ledger, 'trident').trades.length);
-  const ticks = agents.filter(a => a.replay).map(a => a.replay);
-  assert.deepEqual(ticks.map(t => [t.closes.length, t.trades, +periodStats(t).net.toFixed(2)]),
-    [[68,122,639468.34],[68,147,547208.39]]);
-  assert.deepEqual(ticks[0].provisional, ['2026-12-15']);
+  assert.equal(selectAgent(ledger, 'trident'), selectAgent(ledger, 'trident-1'));
+  assert.equal(selectAgent(ledger, null).key, 'trident-2');
+  const accounts = [];
+  for (const [key, capital, count, previous, close, latestCount, net] of [
+    ['trident-1', 500000, 161, 1053333.54, 1073867, 4, 20533.46],
+    ['trident-2', 500000, 123, 1139468.34, 1130055.75, 1, -9412.59],
+    ['kestrel-1', 1500000, 149, 2047208.39, 2034245.22, 2, -12963.17]
+  ]) {
+    const profile = calculatePerformance(selectAgent(ledger, key));
+    const account = paperAccount(profile);
+    accounts.push(account);
+    assert.equal(account.start, capital);
+    assert.equal(account.trades, count);
+    assert.equal(account.closes.length, 69);
+    assert.equal(account.closes[0][0], '2026-09-07');
+    assert.deepEqual(account.closes.slice(-2).map(([day, v]) => [day, +v.toFixed(2)]),
+      [['2026-12-15', previous], ['2026-12-16', close]]);
+    const session = latestSession(profile);
+    assert.equal(session.trades.length, latestCount);
+    assert.equal(session.net, net);
+    assert.equal(session.trades.reduce((total,t) => total + Math.round(t.net*100), 0), Math.round(net*100));
+    assert.ok(session.trades.every((t,i) => !i || t.exit <= session.trades[i-1].exit));
+    assert.equal(ledgerURL(profile, session.day), 'execution.html?agent=' + key + '&day=2026-12-16#ledger');
+  }
+  assert.equal(sharedWindow(accounts)[0].closes.length, 69);
+});
+
+test('the public ledger exposes fills without engine names or decision logic', () => {
+  const ledger = readAgents(data('portfolio'));
+  const allowed = ['id','day','underlying','strike','expiry','optionType','entry','exit',
+    'gross','charges','fills','chargeBreakdown'];
+  const fillKeys = ['side','time','lots','units','price','charge','stage','optionType'];
+  for (const profile of ledger) {
+    assert.equal(new Set(profile.trades.map(t => t.id)).size, profile.trades.length);
+    for (const t of profile.trades) {
+      assert.ok(Object.keys(t).every(k => allowed.includes(k)));
+      assert.ok(t.fills.every(f => Object.keys(f).every(k => fillKeys.includes(k))));
+      assert.deepEqual([...new Set(t.fills.map(f => f.stage))].sort(), ['entry','exit']);
+      assert.equal([...new Set(t.fills.map(f => f.optionType))].sort().join(' + '), t.optionType);
+    }
+  }
+  const kestrel = latestSession(calculatePerformance(selectAgent(ledger, 'kestrel-1')));
+  assert.equal(kestrel.trades.find(t => t.optionType === 'CE + PE').fills.length, 4);
 });
 
 test('public export contains only account aggregates and ordered daily closing values', () => {
   assert.equal(agents.length, 3);
   for (const agent of agents) {
-    assert.ok(Object.keys(agent).every(k => ['id','name','family','backtest','replay'].includes(k)));
-    for (const account of [agent.backtest, agent.replay].filter(Boolean)) {
-      assert.ok(Object.keys(account).every(k => ['start','closes','trades','wins','gains','fees','provisional','rebased'].includes(k)));
-      let last = '';
-      for (const point of account.closes) {
-        assert.equal(point.length, 2);
-        assert.match(point[0], /^\d{4}-\d{2}-\d{2}$/);
-        assert.ok(point[0] > last && Number.isFinite(point[1]));
-        last = point[0];
-      }
+    assert.ok(Object.keys(agent).every(k => ['id','name','family','backtest'].includes(k)));
+    const account = agent.backtest;
+    assert.ok(Object.keys(account).every(k => ['start','closes','trades','wins','gains','fees','provisional','rebased'].includes(k)));
+    let last = '';
+    for (const point of account.closes) {
+      assert.equal(point.length, 2);
+      assert.match(point[0], /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(point[0] > last && Number.isFinite(point[1]));
+      last = point[0];
     }
   }
 });

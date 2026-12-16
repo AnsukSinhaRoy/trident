@@ -65,7 +65,7 @@ export function showAccount(account, agents, ticks, agent) {
   const s = periodStats(account);
   const count = account.closes.length;
   $('archive-period').textContent = `${date(s.first)} – ${date(s.last)} · ${count.toLocaleString('en-IN')} sessions`;
-  const source = ticks ? (agent.hasResults ? 'Recorded sessions · Paper trading' : 'Recorded tick replay · NIFTY options')
+  const source = ticks ? (agent.tickReplay ? 'Recorded tick replay · NIFTY options' : 'Recorded sessions · Paper trading')
     : 'Five-year backtest · NIFTY options · One-minute data';
   $('record-source').textContent = source + (ticks ? ' · Simulated fills after costs' : ' · Net of costs') +
     (account.rebased ? ' · Original daily P&L rebased to ₹5 lakh, with trade sizes unchanged.' : '') +
@@ -75,9 +75,9 @@ export function showAccount(account, agents, ticks, agent) {
     ['Net return', signed(s.growth)], ticks ? ['Closed trades', account.trades] : ['CAGR', percent(s.cagr, 2)],
     ['Max drawdown', inr(s.drawdown)]
   ]);
-  const peers = agents.filter(v => ticks ? v.replay || v.hasResults : v.backtest);
+  const peers = agents.filter(v => ticks ? v.hasResults : v.backtest);
   const shared = sharedWindow(peers.map(v => ticks ?
-    v.replay ?? paperAccount(calculatePerformance(v)) : v.backtest));
+    paperAccount(calculatePerformance(v)) : v.backtest));
   const comparison = peers.map((v,i) => ({name:v.name, account:shared[i]}));
   $('chart-mode').querySelector('[value=compare]').hidden = shared.length < 2;
   switchView('chart-mode', mode => {
@@ -104,7 +104,7 @@ export function showAccount(account, agents, ticks, agent) {
   ]);
   $('risk-note').textContent = `${s.green} up days, ${s.red} down and ${s.flat} flat.` +
     (s.trough ? ` The largest closing drawdown was ${inr(s.drawdown)} (${percent(s.drawdownPct)}) from ${date(s.drawdownPeak)} to ${date(s.trough)}.` : '') +
-    (ticks && agent.hasResults ? ' The paper trading overview also includes intraday marks.' : '');
+    (ticks && !agent.tickReplay && agent.hasResults ? ' The paper trading overview also includes intraday marks.' : '');
 }
 
 function comparisonTable(versions, rows, ticks) {
@@ -134,7 +134,7 @@ function comparisonTable(versions, rows, ticks) {
 
 export function showFamily(versions, ticks) {
   const accounts = sharedWindow(versions.map(v => ticks ?
-    v.replay ?? paperAccount(calculatePerformance(v)) : v.backtest));
+    paperAccount(calculatePerformance(v)) : v.backtest));
   if (!accounts.length) throw Error('No common dates');
   const summaries = accounts.map(periodStats);
   const {first, last} = summaries[0];

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Explore historical backtests, tick simulations, modeled costs and the Trident 1 trade ledger.">
+  <meta name="description" content="Explore historical backtests, tick simulations, modeled costs and the trade ledgers for all three models.">
   <meta name="theme-color" content="#f7f9fb">
   <title>Execution methodology · Ceryn</title>
 
@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="midnight.css?v=controls-2">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <link rel="stylesheet" href="publication.css?v=controls-2">
-  <script type="module" src="site.js?v=menus"></script>
+  <link rel="stylesheet" href="publication.css?v=trades">
+  <script type="module" src="site.js?v=trades"></script>
   <script type="module" src="interface.js?v=menus"></script>
   <link rel="stylesheet" href="controls.css?v=controls-2">
 </head>
@@ -40,7 +40,7 @@
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
       <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Five-year backtests</p><h2>How returns are measured</h2>
         <p>Each model ran on one-minute NIFTY options data from 27 May 2021 to 27 May 2026. The reports use the last marked account value each trading day, including days without trades. Returns include simulated slippage and charges.</p>
-        <p>For comparison, Trident 1’s original daily profit and loss is applied to ₹5 lakh with trade sizes unchanged. The later tick simulations start with separate balances and use recorded order books. Their results never carry forward from the backtest. The public trade ledger covers Trident 1’s tick sessions only.</p></header>
+        <p>For comparison, Trident 1’s original daily profit and loss is applied to ₹5 lakh with trade sizes unchanged. The later tick simulations start with separate balances and use recorded order books. Their results never carry forward from the backtest. Select a model in the trade ledger to inspect its recorded sessions and simulated fills.</p></header>
       <header class="section-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">How orders are filled</h2><p>The simulator evaluates incoming ticks against a shared fill model. Each model has its own recorded results.</p></header>
       <div class="methods-grid" data-reveal>
         <article class="model-card"><h3>Timing</h3>
