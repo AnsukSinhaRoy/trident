@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="midnight.css?v=controls-2">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <link rel="stylesheet" href="publication.css?v=trades">
-  <script type="module" src="site.js?v=trades"></script>
+  <link rel="stylesheet" href="publication.css?v=ledger">
+  <script type="module" src="site.js?v=ledger"></script>
   <script type="module" src="interface.js?v=menus"></script>
   <link rel="stylesheet" href="controls.css?v=controls-2">
 </head>
@@ -90,9 +90,13 @@
         <div><p class="kicker" id="ledger-agent-name">Agent records</p><h2 id="ledger-title">Trade ledger</h2><p>Inspect closed trades and the simulated fills and charges behind each one.</p></div>
         <div class="ledger-heading-links"><p class="section-meta" id="ledger-period"></p><a class="text-link" id="ledger-performance" href="performance.html" hidden>View performance</a></div>
       </header>
-      <form id="ledger-agent-picker" class="report-picker" hidden><label for="ledger-agent">Model</label><select id="ledger-agent" name="agent"></select></form>
-      <p class="section-note ledger-size-note" id="ledger-size-note" hidden></p>
-      <p class="section-note" id="ledger-cost" hidden>Modeled charges across this model’s archive <strong id="cost-total"></strong></p>
+      <div class="ledger-overview">
+        <form id="ledger-agent-picker" class="report-picker" hidden><label for="ledger-agent">Model</label><select id="ledger-agent" name="agent"></select></form>
+        <dl id="ledger-cost" hidden aria-live="polite" aria-atomic="true">
+          <div><dt>Charges paid</dt><dd id="cost-total"></dd></div>
+          <div><dt id="net-label">Net P&amp;L</dt><dd id="ledger-net"></dd></div>
+        </dl>
+      </div>
       <div class="ledger-tools" id="ledger-filters" hidden>
         <div class="ledger-filter"><label for="ledger-market">Market</label><select id="ledger-market"><option value="all">All markets</option></select></div>
         <div class="ledger-filter"><label for="ledger-outcome">Outcome</label><select id="ledger-outcome"><option value="all">All outcomes</option><option value="gain">Profitable</option><option value="loss">Loss-making</option><option value="flat">Break-even</option></select></div>

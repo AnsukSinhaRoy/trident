@@ -2,7 +2,7 @@ import {icon} from './menus.mjs';
 import {drawEmblems} from './emblems.mjs';
 import { withResearch, paperAccount, periodStats, inr } from './research.mjs';
 import { calculatePerformance } from './metrics.mjs?v=session-net';
-import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=ceryn';
+import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=ledger';
 
 (() => {
   if (!location.pathname.endsWith('execution.html') && ['#trades', '#execution'].includes(location.hash)) {
@@ -381,7 +381,15 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       (outcome === 'all' || (outcome === 'gain' ? trade.net > 0 : outcome === 'loss' ? trade.net < 0 : trade.net === 0)));
     const period = document.querySelector('#ledger-period');
     period.textContent = day ? dated.format(new Date(day)) : range(profile.daily);
-    document.querySelector('#ledger-reset').disabled = !day && marketFilter.value === 'all' && outcome === 'all';
+    const narrowed = marketFilter.value !== 'all' || outcome !== 'all';
+    document.querySelector('#ledger-reset').disabled = !day && !narrowed;
+    const totals = ledgerTotals(filtered);
+    document.querySelector('#ledger-cost').hidden = !filtered.length;
+    document.querySelector('#cost-total').textContent = rupees.format(totals.charges);
+    document.querySelector('#net-label').textContent = narrowed ? 'Filtered net P&L' : day ? 'Session net P&L' : 'Total net P&L';
+    const result = document.querySelector('#ledger-net');
+    result.textContent = signedRupees(totals.net);
+    result.className = tone(totals.net);
     const emptyMessage = day && !session ? 'No recorded session on this date.'
       : day && !matchingDay.length ? 'No trades closed in this session.' : 'No trades match these filters.';
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -404,11 +412,6 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
     if (!Number.isFinite(quantity)) return lotLabel || '—';
     const unitLabel = `${units.format(quantity)} ${quantity === 1 ? 'unit' : 'units'}`;
     return lotLabel ? `${lotLabel} (${unitLabel})` : unitLabel;
-  }
-
-  function sumFillField(fills, field) {
-    return fills.length && fills.every(fill => Number.isFinite(fill[field]))
-      ? fills.reduce((total, fill) => total + fill[field], 0) : null;
   }
 
   function fillTable(label, fills) {
@@ -463,7 +466,6 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
           document.querySelector('#ledger-period').textContent = '';
           document.querySelector('#ledger-filters').hidden = true;
           document.querySelector('#ledger-cost').hidden = true;
-          document.querySelector('#ledger-size-note').hidden = true;
           document.querySelector('#ledger-performance').hidden = true;
           ledger.textContent = message;
         } else {
@@ -483,22 +485,18 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
 
       if (ledger) {
         trades = [...profile.trades].sort((a, b) => b.exit - a.exit).map((trade, lookup) => {
-          const entries = (trade.fills ?? []).filter(fill => fill.stage === 'entry');
-          const entryLots = sumFillField(entries, 'lots');
-          return { ...trade, lookup, entryLots, entrySize: formatSize(entryLots, sumFillField(entries, 'units')) };
+          const legs = entrySizes(trade);
+          const entrySize = legs.map(leg => {
+            const label = legs.length > 1 ? safe(leg.type) + ' ' : '';
+            return label + formatSize(leg.lots, leg.units);
+          }).join('<br>') || '—';
+          return { ...trade, lookup, entrySize };
         });
-        const note = document.querySelector('#ledger-size-note');
-        const sizes = new Set(trades.map(trade => trade.entryLots));
-        const lots = sizes.values().next().value;
-        note.hidden = sizes.size !== 1 || !Number.isFinite(lots);
-        if (!note.hidden) note.textContent = `This run used ${formatSize(lots)} per entry. Position size can change in future versions.`;
         document.querySelector('#ledger-filters').hidden = false;
         document.querySelector('#ledger-agent-name').textContent = profile.name;
         document.querySelector('#trade-agent-name').textContent = `${profile.name} · Trade record`;
         document.querySelector('#ledger-performance').href = performanceURL(profile) + '&view=ticks';
         document.querySelector('#ledger-performance').hidden = false;
-        document.querySelector('#cost-total').textContent = rupees.format(profile.fees);
-        document.querySelector('#ledger-cost').hidden = false;
         const selectedDay = new URLSearchParams(location.search).get('day');
         const days = profile.daily.map(d => d.day).reverse();
         if (selectedDay && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay) &&

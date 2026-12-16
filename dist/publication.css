@@ -150,3 +150,16 @@
 #ledger:target:has(#ledger-table[aria-busy=true]) {
   min-height: calc(100svh - var(--header-height));
 }
+
+.ledger-overview, #ledger-cost { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.ledger-overview { flex-wrap: wrap; gap: 14px; padding-block: 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.ledger-overview .report-picker { margin: 0; }
+#ledger-cost { font-variant-numeric: tabular-nums; text-align: right; }
+#ledger-cost dt { color: var(--muted); font-size: 12px; font-weight: 550; }
+#ledger-cost dd { margin: 3px 0 0; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+@media (max-width: 720px) {
+  .ledger-overview .report-picker, #ledger-cost { width: 100%; }
+  #ledger-cost { gap: 8px; }
+  #ledger-cost div:first-child { text-align: left; }
+  #ledger-cost dd { font-size: clamp(13px,4.1vw,16px); }
+}

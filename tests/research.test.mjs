@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {periodStats, periods, paperAccount, sharedWindow, navSeries} from '../dist/research.mjs';
-import {readAgents, selectAgent, latestSession, ledgerURL} from '../dist/portfolio.mjs';
+import {readAgents, selectAgent, latestSession, ledgerURL, entrySizes, ledgerTotals} from '../dist/portfolio.mjs';
 import {calculatePerformance} from '../dist/metrics.mjs';
 
 const data = name => readFileSync(new URL('../dist/data/' + name + '.json', import.meta.url), 'utf8');
@@ -131,3 +131,4 @@ test('comparison curves preserve rupee balances across different capital bases',
     assert.deepEqual(series.slice(1), account.closes.map(point => point[1]));
   }
 });
+
