@@ -1,6 +1,6 @@
 import {icon} from './menus.mjs';
 import {drawEmblems} from './emblems.mjs';
-import { withResearch, periodStats, inr } from './research.mjs';
+import { withResearch, paperAccount, periodStats, inr } from './research.mjs';
 import { calculatePerformance } from './metrics.mjs?v=session-net';
 import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=ceryn';
 
@@ -79,7 +79,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
   const signedRupees = net => (net > 0 ? '+' : '') + rupees.format(net);
   const contractName = trade => [
     marketName(trade.underlying),
-    Number.isFinite(trade.strike) && ['CE', 'PE'].includes(trade.optionType)
+    Number.isFinite(trade.strike) && ['CE', 'PE', 'CE + PE'].includes(trade.optionType)
       ? `${units.format(trade.strike)} ${trade.optionType}` : ''
   ].filter(Boolean).join(' ');
 
@@ -97,7 +97,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
     const opened = new Set([...list.querySelectorAll('details[open]')].map(item => item.dataset.tradeId));
     list.innerHTML = session.trades.slice(0, 4).map(trade => {
       const fill = trade.fills ?? [];
-      const key = `${session.day}/${trade.id}`;
+      const key = `${profile.key}/${session.day}/${trade.id}`;
       const exit = Number.isFinite(trade.exit) ? shortClock.format(trade.exit * 1000) + ' IST' : 'Exit time unavailable';
       return `<li><details data-trade-id="${safe(key)}"${opened.has(key) ? ' open' : ''}>
         <summary><strong>${safe(contractName(trade))}</strong><span>${exit}</span><b class="${tone(trade.net)}">${signedRupees(trade.net)}</b><span class="session-chevron" aria-hidden="true"></span></summary>
@@ -140,10 +140,10 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       document.getElementById('family-title').textContent = family;
       choices.innerHTML = versions.map(agent => {
         const report = safe(performanceURL(agent));
-        const capital = agent.backtest?.start ?? agent.replay?.start ?? agent.startingCapital;
+        const capital = agent.backtest?.start ?? agent.startingCapital;
         return `<article class="version">
           <h3>${safe(agent.name)}</h3><p>${inr(capital)} starting capital</p>
-          <div>${agent.replay || agent.hasResults ? `<a href="${report}&amp;view=ticks" aria-label="${safe(agent.name)} since 7 September">${icon('clock')}Since 7 September</a>` : ''}
+          <div>${agent.hasResults ? `<a href="${report}&amp;view=ticks" aria-label="${safe(agent.name)} since 7 September">${icon('clock')}Since 7 September</a>` : ''}
             ${agent.backtest ? `<a href="${report}" aria-label="${safe(agent.name)} five-year backtest">${icon('chart')}Five-year backtest</a>` : ''}
           </div></article>`;
       }).join('') + (comparable.length > 1 ?
@@ -154,35 +154,24 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
     drawEmblems(directory);
   }
 
-  // Replays have account-level figures only. Do not infer trades from changes in NAV.
-  function replayProfile(agent) {
-    const account = agent.replay;
-    const stats = periodStats(account);
-    const loss = account.gains - stats.net;
-    return {
-      ...agent, ...stats, startingCapital: account.start, fees: account.fees,
-      gross: stats.net + account.fees, tradeCount: account.trades,
-      profitFactor: loss > .01 ? account.gains / loss : null,
-      winRate: account.trades ? account.wins / account.trades : null,
-      daily: account.closes.map(([day, value]) => ({day, equity: value - account.start}))
-    };
-  }
-
   function bindFeatured(agents, selected) {
-    const choices = agents.filter(a => a.hasResults || a.replay);
+    const choices = agents.filter(a => a.hasResults);
     const select = document.getElementById('overview-picker');
     function activate(agent) {
       requestedAgent = agent.key;
-      profile = agent.replay ? replayProfile(agent) : calculatePerformance(agent);
+      profile = calculatePerformance(agent);
+      if (agent.tickReplay) {
+        const {sharpe, sortino} = periodStats(paperAccount(profile));
+        Object.assign(profile, {sharpe, sortino});
+      }
       startingCapital = profile.startingCapital;
       select.value = agent.key;
       document.getElementById('report-label').textContent = agent.name;
       document.getElementById('overview-history').href = performanceURL(agent);
       document.getElementById('overview-history').hidden = !agent.backtest;
       document.querySelector('.nav-performance').href = performanceURL(agent) + '&view=ticks';
-      document.getElementById('deployment-detail').textContent = agent.replay ? 'Tick replay · Simulated fills' : 'Paper trading · Simulated fills';
-      document.getElementById('overview-note').textContent = 'Net results include modeled fees and slippage on recorded market ticks with 50 ms order latency.' +
-        (agent.replay?.provisional?.length ? ` Provisional data for ${agent.replay.provisional.map(day => dated.format(new Date(day))).join(', ')}.` : '');
+      document.getElementById('deployment-detail').textContent = agent.tickReplay ? 'Tick replay · Simulated fills' : 'Paper trading · Simulated fills';
+      document.getElementById('overview-note').textContent = 'Net results include modeled fees and slippage on recorded market ticks with 50 ms order latency.';
       renderOverview();
     }
     setModelOptions(select, choices);
@@ -216,18 +205,16 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       currentNAV, rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees), rupees.format(profile.net)
     ]);
     fillStats('#metrics', [
-      profile.tradeCount ?? profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),
+      profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),
       fixed(profile.profitFactor, '×'), fixed(profile.winRate == null ? null : profile.winRate * 100, '%')
     ]);
     const drawdownBasis = profile.markedSessions === profile.daily.length ? 'Maximum drawdown includes intraday marks.'
       : profile.markedSessions ? 'Maximum drawdown includes available intraday marks.' : 'Maximum drawdown uses closing NAV.';
     document.querySelector('#metrics-note').textContent = `Sharpe and Sortino use daily net P&L, annualized over 252 sessions. ${drawdownBasis}`;
-    latestCard.hidden = Boolean(profile.replay);
-    if (profile.replay) {
+    if (profile.tickReplay) {
       document.querySelector('#metrics-note').textContent = 'Sharpe and Sortino use daily returns above a 3.75% annual risk-free rate, annualized over 252 sessions. Maximum drawdown uses closing NAV.';
-    } else {
-      renderLatestSession();
     }
+    renderLatestSession();
     renderStatus();
     clearDay();
     animateNAV();
@@ -426,8 +413,9 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
 
   function fillTable(label, fills) {
     if (!fills.length) return '';
+    const paired = new Set(fills.map(fill => fill.optionType)).size > 1;
     return `<section class="fill-detail"><h3>${label} <span class="fill-count">${fills.length} ${fills.length===1?'fill':'fills'}</span></h3><div class="ledger-scroll"><table role="table"><thead><tr><th scope="col">Time (IST)</th><th scope="col">Side</th><th scope="col" class="number">Size</th><th scope="col" class="number">Fill price</th><th scope="col" class="number">Charges</th></tr></thead><tbody>
-      ${fills.map(fill => `<tr role="row"><td role="cell" data-label="Time (IST)">${clockLabel(fill.time)}</td><td role="cell" data-label="Side">${safe(fill.side)}</td><td role="cell" data-label="Size" class="number">${formatSize(fill.lots, fill.units)}</td><td role="cell" data-label="Fill price" class="number">${rupees.format(fill.price)}</td><td role="cell" data-label="Charges" class="number simulated-fee">${rupees.format(fill.charge)}</td></tr>`).join('')}
+      ${fills.map(fill => `<tr role="row"><td role="cell" data-label="Time (IST)">${clockLabel(fill.time)}</td><td role="cell" data-label="Side">${safe(fill.side)}${paired ? ' ' + safe(fill.optionType) : ''}</td><td role="cell" data-label="Size" class="number">${formatSize(fill.lots, fill.units)}</td><td role="cell" data-label="Fill price" class="number">${rupees.format(fill.price)}</td><td role="cell" data-label="Charges" class="number simulated-fee">${rupees.format(fill.charge)}</td></tr>`).join('')}
       </tbody></table></div></section>`;
   }
 
@@ -460,7 +448,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
         renderDirectory(agents);
       }
       const agent = selectAgent(agents, requestedAgent);
-      if (canvas && (agent?.replay || agent?.hasResults)) {
+      if (canvas && agent?.hasResults) {
         bindFeatured(agents, agent);
         snapshotText = text;
         return;
@@ -518,6 +506,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
         dateFilter.replaceChildren(new Option('All sessions', ''),
           ...days.map(day => new Option(dated.format(new Date(day)), day)));
         if (days.includes(selectedDay)) dateFilter.value = selectedDay;
+        document.querySelector('.nav-performance').href = performanceURL(profile) + '&view=ticks';
         const chosenMarket = marketFilter.value;
         const markets = [...new Set([...profile.markets, ...trades.map(trade => trade.underlying)].filter(Boolean))];
         marketFilter.replaceChildren(new Option('All markets', 'all'),

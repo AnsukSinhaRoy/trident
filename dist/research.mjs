@@ -7,9 +7,9 @@ export async function withResearch(agents) {
   }).catch(error => { archive = null; throw error; });
   const records = await archive;
   const byKey = new Map(agents.map(agent => [agent.key, agent]));
-  for (const {id, name, family, backtest, replay} of records) {
+  for (const {id, name, family, backtest} of records) {
     const agent = byKey.get(id) ?? {id, name, key: id, family, markets: ['NIFTY'], hasResults: false};
-    byKey.set(id, {...agent, backtest, replay});
+    byKey.set(id, {...agent, backtest});
   }
   return [...byKey.values()];
 }

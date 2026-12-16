@@ -11,7 +11,7 @@ The first agent was deployed on 7 September 2026 for evaluation using live marke
 This repository contains the public research observatory for Ceryn. It is intended to document the performance of individual agents over time and provide a basis for comparing future iterations.
 
 - **Performance** includes interactive closing balances, drawdowns, closing NAV comparisons in rupees, annual growth, monthly returns and risk statistics.
-- **Execution** describes simulation assumptions and transaction costs. The Trident 1 paper trading report retains daily P&L, sensitivity analysis and the interactive ledger.
+- **Execution** describes simulation assumptions and transaction costs. All three tick reports include daily P&L, sensitivity analysis and the interactive ledger.
 - **Models** groups versions by family and links separately to one-minute backtests and later tick simulations.
 
 Trident 2 opens by default. The two Trident agents start at ₹5 lakh and Kestrel 1 at ₹15 lakh in each window. Trident 1’s original ₹10 lakh historical run is rebased to ₹5 lakh by retaining every daily rupee change and recalculating all balance-based statistics. No trades were resized or rerun. The five-year report uses daily closing equity after costs, including flat sessions. Each run year starts on 27 May and the last year includes 27 May 2026. Calendar years are also available. The maximum drawdown percentage corresponds to the largest rupee decline from a closing peak. The paper trading overview additionally includes intraday marks.
@@ -43,8 +43,8 @@ trident/
 │   ├── performance.html       # Empirical performance analysis
 │   ├── execution.html         # Execution methodology and trade ledger
 │   ├── about.html             # Research motivation and creator
-│   ├── data/portfolio.json    # Published paper trading ledger
-│   ├── data/research.json     # Account summaries and daily closes
+│   ├── data/portfolio.json    # Published tick ledgers for all models
+│   ├── data/research.json     # Five-year backtest summaries and daily closes
 │   ├── research.mjs           # Daily and periodic account statistics
 │   ├── metrics.mjs            # Core performance calculations
 │   ├── research-metrics.mjs   # Additional empirical analysis
@@ -54,7 +54,7 @@ trident/
 └── vercel.json
 ```
 
-To refresh paper trading, replace `dist/data/portfolio.json` with a reviewed version 2 snapshot. Include completed sessions even when no trades occur. The homepage displays the latest recorded session, its total net P&L, and up to four closed trades ordered by exit time.
+To refresh the three tick ledgers, run `python tools/export_ticks.py TRIDENT_1_TRACK TRIDENT_2_REPLAY KESTREL_1_REPLAY` with the completed source directories. The exporter verifies the Trident 1 package sessions, replay settings, coverage and each daily close before writing `dist/data/portfolio.json`. This snapshot supplies both the charts and the ledger. Include completed sessions even when no trades occur. The homepage displays the latest recorded session, its total net P&L, and up to four closed trades ordered by exit time.
 
 Add each agent version as a separate entry in `profiles`, with a stable `id`, display `name`, `startingCapital`, `sessions`, and `trades`. Set `family` to group versions in the directory. Optional `description`, `status`, `markets`, and `deployed` fields supply the directory metadata. Existing archives can still supply starting capital at the snapshot level. The original `trident` ID also resolves at `performance.html?agent=trident-1`.
 
@@ -62,7 +62,7 @@ Use `performance.html?agent=trident-2&compare=family` for a side-by-side compari
 
 ## Historical data refresh
 
-Run `python tools/export_research.py --help` for the required directory order. Supply the three completed one-minute run directories and the two reviewed tick replay directories. The exporter checks capital, dates, status and closing balances, then writes only agent identities, daily account closes, summary figures and provisional dates to `dist/data/research.json`. Store all source directories outside this repository. Routine ledger updates do not require this export.
+Run `python tools/export_research.py --help` for the required directory order. Supply the three completed one-minute run directories. The exporter checks capital, dates, status and closing balances, then writes only agent identities, daily account closes and summary figures to `dist/data/research.json`. Store all source directories outside this repository. Routine ledger updates do not require this export.
 
 Run `node --test tests/research.test.mjs` to check the published figures and export format. When replacing historical data, verify updated expectations against the source overview.
 
