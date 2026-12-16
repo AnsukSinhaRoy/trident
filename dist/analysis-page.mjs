@@ -1,6 +1,9 @@
+import {icon} from './menus.mjs';
+import {withResearch, paperAccount} from './research.mjs';
+import {showAccount, showFamily} from './account-view.mjs';
 import {calculatePerformance} from './metrics.mjs?v=session-net';
 import {researchMetrics} from './research-metrics.mjs';
-import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker,compareAgents} from './portfolio.mjs?v=agent-reports';
+import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker} from './portfolio.mjs?v=ceryn';
 const $=id=>document.getElementById(id);
 const cash=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
 const money=n=>n==null?'—':cash.format(n);
@@ -16,7 +19,10 @@ const compact=n=>n===0?'0':Math.abs(n)>=100000?`${+(n/100000).toFixed(1)}L`:Math
 let current=null,lastText='';
 let currentAgent;
 let pending = false;
-const requestedAgent = new URLSearchParams(location.search).get('agent');
+const query = new URLSearchParams(location.search);
+const requestedAgent = query.get('agent');
+const tickView = query.get('view') === 'ticks' || (!requestedAgent && !query.has('view')) ||
+  ['#daily','#sensitivity','#expectancy','#holding','#expiry'].includes(location.hash);
 const summary = $('analysis-stats');
 const plots = new Map([[$('daily-chart'), 'bars'], [$('sensitivity-chart'), 'line']]);
 const chartLayout = new WeakMap();
@@ -73,7 +79,7 @@ function table(headers,rows,caption){return `<table class="analysis-table"><capt
 function groupTable(groups,caption){return table(['Group','Trades','Win rate','Net P&amp;L','Avg / trade'],groups.map(g=>[g.label,g.count,g.winRate==null?'—':`<div class="rate-cell"><span>${pct(g.winRate)}</span><span class="rate-track"><i style="width:${g.winRate*100}%"></i></span></div>`,g.count?signed(g.net):'—',g.count?signed(g.mean):'—']),caption);}
 function render(p,m){
   current=m;const n=p.trades.length;const first=m.daily[0].day,last=m.daily.at(-1).day;
-  $('archive-period').textContent=`${dayLabel(first)} – ${dayLabel(last)} · ${m.daily.length} sessions`;
+  if (!p.backtest) $('archive-period').textContent=`${dayLabel(first)} – ${dayLabel(last)} · ${m.daily.length} sessions`;
   const values = [money(m.full), pct(p.net / p.startingCapital), money(p.drawdown), n];
   summary.querySelectorAll('dd').forEach((value, i) => { value.textContent = values[i]; });
   $('daily-insight').textContent = `${m.positiveDays} of ${m.daily.length} recorded sessions finished with a net gain. The chart includes days with zero trades.`;
@@ -110,63 +116,6 @@ function render(p,m){
   }
 }
 
-const comparePicker = $('compare-agent');
-let comparisons = new Map();
-
-function renderComparison() {
-  const selection = comparisons.get(comparePicker.value);
-  if (!selection) return;
-  const { agent, result } = selection;
-  const { days, values, stats } = result;
-  $('compare-period').textContent = `${dayLabel(days[0])} – ${dayLabel(days.at(-1))} · ${days.length} shared ${days.length === 1 ? 'session' : 'sessions'}`;
-
-  const plot = $('compare-chart');
-  const width = Math.max(240, plot.clientWidth);
-  const height = width < 450 ? 190 : 250;
-  const left = 48, right = width - 11, top = 14, bottom = height - 10;
-  const points = values.flat();
-  const low = Math.min(98, ...points);
-  const high = Math.max(102, ...points);
-  const y = value => bottom - (value - low) / (high - low) * (bottom - top);
-  const x = index => left + (right - left) * index / (values.length - 1);
-  const ticks = [high, (high + low) / 2, low].map(value => `
-    <line x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}" class="plot-grid"/>
-    <text x="${left - 7}" y="${y(value) + 4}" text-anchor="end">${value.toFixed(1)}</text>`).join('');
-  const lines = [0, 1].map(index => {
-    const coords = values.map((pair, i) => `${x(i)},${y(pair[index])}`).join(' ');
-    return `<polyline class="comparison-series series-${index}" points="${coords}"/>`;
-  }).join('');
-  plot.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Normalized closing NAV for the two agents. Values are summarized in the table.">${ticks}${lines}</svg>`;
-
-  // Agent names come from the archive. Use text nodes in the chart key.
-  const body = $('compare-table');
-  body.innerHTML = table(['Agent', 'Net return', 'Closing drawdown'],
-    stats.map(row => ['', pct(row.netReturn), pct(row.drawdown)]), 'Comparison over the shared sessions');
-  body.querySelectorAll('tbody th').forEach((cell, index) => {
-    const swatch = document.createElement('i');
-    swatch.className = `comparison-swatch series-${index}`;
-    swatch.setAttribute('aria-hidden', 'true');
-    cell.append(swatch, [currentAgent, agent][index].name);
-  });
-}
-
-function configureComparison(agents, profile) {
-  comparisons = new Map(agents.flatMap(agent => {
-    if (!agent.hasResults || agent.key === profile.key) return [];
-    const result = compareAgents(profile, agent);
-    return result ? [[agent.key, { agent, result }]] : [];
-  }));
-  $('agent-comparison').hidden = !comparisons.size;
-  $('compare-link').hidden = !comparisons.size;
-  const previous = comparePicker.value;
-  comparePicker.replaceChildren(...Array.from(comparisons.values(), ({agent}) => new Option(agent.name, agent.key)));
-  if (comparisons.has(previous)) comparePicker.value = previous;
-  renderComparison();
-}
-
-comparePicker.addEventListener('change', renderComparison);
-new ResizeObserver(renderComparison).observe($('agent-comparison'));
-
 async function load() {
   if (pending) return;
   pending = true;
@@ -175,41 +124,83 @@ async function load() {
     if (!response.ok) throw Error('Archive unavailable');
     const text = await response.text();
     if (text === lastText) {
-      if (current) $('analysis-error').hidden = true;
+      if (current || !$('account').hidden) $('analysis-error').hidden = true;
       return;
     }
-    const agents = readAgents(text);
+    let agents = readAgents(text);
+    let historiesAvailable = true;
+    try { agents = await withResearch(agents); }
+    catch { historiesAvailable = false; }
     const agent = selectAgent(agents, requestedAgent);
-    configureAgentPicker($('report-agent-picker'), agents, agent, performanceURL);
-    $('report-agent-name').textContent = agent?.name ?? 'Agent';
-    document.title = `${agent?.name ?? 'Agent'} performance · Trident`;
+    const profile = tickView && agent?.hasResults ? calculatePerformance(agent) : null;
+    configureAgentPicker($('report-agent-picker'), agents, agent, next => performanceURL(next) + (tickView ? '&view=ticks' : ''));
+    if (agent) document.querySelector('.nav-performance').href = performanceURL(agent) + (tickView ? '&view=ticks' : '');
+    $('report-agent-name').textContent = agent?.name ?? 'Model';
+    document.title = `${agent?.name ?? 'Model'} performance · Ceryn`;
+    $('account').hidden = $('record-tabs').hidden = $('report-ledger').hidden = $('report-content').hidden = true;
+    $('analysis-error').hidden = true;
+    if (!historiesAvailable && !(tickView && agent?.hasResults)) {
+      throw Error('Historical records unavailable');
+    }
+    if (agent?.backtest) {
+      const ticks = Boolean(tickView && (agent.replay || agent.hasResults));
+      const family = agents.filter(v => v.family === agent.family && v.backtest && (!ticks || v.hasResults || v.replay));
+      const comparing = query.get('compare') === 'family' && family.length > 1;
+      const link = $('family-link');
+      const single = performanceURL(agent);
+      const multiple = single + '&compare=family';
+      link.hidden = family.length < 2;
+      link.textContent = comparing ? 'View ' + agent.name : 'Compare ' + agent.family + ' versions';
+      link.insertAdjacentHTML('afterbegin', icon(comparing ? 'previous' : 'compare'));
+      link.href = (comparing ? single : multiple) + (ticks ? '&view=ticks' : '');
+      const account = ticks ? agent.replay ?? paperAccount(profile) : agent.backtest;
+      $('record-tabs').hidden = false;
+      $('history-link').href = comparing ? multiple : single;
+      $('replay-link').href = (comparing ? multiple : single) + '&view=ticks';
+      if (comparing) {
+        $('report-agent-name').textContent = agent.family + ' family';
+        document.title = agent.family + ' model comparison · Ceryn';
+        $('report-agent-picker').hidden = true;
+        showFamily(family, ticks);
+        $('account').hidden = false;
+        $(ticks ? 'replay-link' : 'history-link').setAttribute('aria-current', 'page');
+        lastText = text;
+        return;
+      }
+      $('replay-link').hidden = !agent.replay && !agent.hasResults;
+      $(ticks ? 'replay-link' : 'history-link').setAttribute('aria-current', 'page');
+      $('account').hidden = false;
+      showAccount(account, agents, Boolean(ticks), agent);
+      if (!ticks || !agent.hasResults) {
+        lastText = text;
+        return;
+      }
+    }
     if (!agent?.hasResults) {
       current = null;
-      comparisons.clear();
       $('archive-period').textContent = 'Research archive';
       $('report-ledger').hidden = true;
       $('report-content').hidden = true;
-      $('analysis-error').textContent = agent ? 'No recorded sessions for this agent yet.'
-        : agents.length ? 'This agent is not in the research archive.' : 'No agent records are available yet.';
+      $('analysis-error').textContent = agent ? 'No recorded sessions for this model yet.'
+        : agents.length ? 'This model is not in the research archive.' : 'No agent records are available yet.';
       $('analysis-error').hidden = false;
       lastText = text;
       return;
     }
-    const profile = calculatePerformance(agent);
-    currentAgent = profile;
-    $('report-ledger').href = ledgerURL(profile);
+    currentAgent = profile ?? calculatePerformance(agent);
+    $('report-ledger').href = ledgerURL(currentAgent);
     $('report-ledger').hidden = false;
     $('report-content').hidden = false;
-    render(profile, researchMetrics(profile));
-    configureComparison(agents, profile);
+    summary.hidden = Boolean(agent.backtest);
+    render(currentAgent, researchMetrics(currentAgent));
     $('analysis-error').hidden = true;
     lastText = text;
   } catch {
     $('analysis-error').hidden = false;
-    $('analysis-error').textContent = current
+    $('analysis-error').textContent = current || !$('account').hidden
       ? 'Could not refresh the archive. Showing the last loaded snapshot.'
       : 'The performance archive could not be loaded.';
-    if (!current) {
+    if (!current && $('account').hidden) {
       $('archive-period').textContent = 'Archive unavailable';
       $('expiry-link').hidden = true;
     }
@@ -219,4 +210,4 @@ async function load() {
   }
 }
 void load();
-setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60000);
+if (tickView) setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60000);

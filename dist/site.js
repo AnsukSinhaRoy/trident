@@ -1,5 +1,8 @@
+import {icon} from './menus.mjs';
+import {drawEmblems} from './emblems.mjs';
+import { withResearch, periodStats, inr } from './research.mjs';
 import { calculatePerformance } from './metrics.mjs?v=session-net';
-import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, configureAgentPicker } from './portfolio.mjs?v=agent-reports';
+import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=ceryn';
 
 (() => {
   if (!location.pathname.endsWith('execution.html') && ['#trades', '#execution'].includes(location.hash)) {
@@ -19,7 +22,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
   const latestCard = document.querySelector('#latest-session');
   const directory = document.querySelector('#agent-directory');
   const dateFilter = document.querySelector('#ledger-date');
-  const requestedAgent = new URLSearchParams(location.search).get('agent');
+  let requestedAgent = new URLSearchParams(location.search).get('agent');
   const shortClock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   const tooltip = document.querySelector('#chart-tooltip');
   const reading = document.querySelector('#chart-reading');
@@ -118,38 +121,85 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       if (!families.has(agent.family)) families.set(agent.family, []);
       families.get(agent.family).push(agent);
     }
+    const dialog = document.getElementById('family-dialog');
+    const choices = document.getElementById('family-choices');
     directory.innerHTML = [...families].map(([family, versions]) => `
-      <section class="agent-family">
-        ${agents.length > 1 ? `<h3>${safe(family)}</h3>` : ''}
-        ${versions.map(agent => {
-          const dates = agent.sessions.slice().sort((a, b) => a.day.localeCompare(b.day));
-          const metadata = [
-            agent.status,
-            agent.markets.map(marketName).join(' & '),
-            agent.hasResults ? range(dates) : 'Awaiting recorded sessions'
-          ].filter(Boolean);
-          const heading = agents.length > 1 ? 'h4' : 'h3';
-          return `<article class="agent-row">
-            <div>
-              <${heading}>${safe(agent.name)}</${heading}>
-              ${agent.description ? `<p>${safe(agent.description)}</p>` : ''}
-              <p class="agent-row-meta">${metadata.map(safe).join(' · ')}</p>
-            </div>
-            <div class="agent-row-actions">
-              <a class="button primary" href="${safe(performanceURL(agent))}" aria-label="View performance for ${safe(agent.name)}">View performance</a>
-              ${agent.hasResults ? `<a class="text-link" href="${safe(ledgerURL(agent))}">Trade records</a>` : ''}
-            </div>
-          </article>`;
-        }).join('')}
-      </section>`).join('');
+      <button type="button" class="family-card" data-family="${safe(family)}" aria-haspopup="dialog" aria-controls="family-dialog">
+        <span class="family-info"><strong>${safe(family)}</strong><span>${versions.length} ${versions.length === 1 ? 'model' : 'models'}</span></span>
+        <canvas class="family-glyph" aria-hidden="true"></canvas>
+        <span class="family-open">${icon('next')}</span>
+      </button>`).join('');
+    directory.setAttribute('aria-busy','false');
+    directory.onclick = event => {
+      const button = event.target.closest('.family-card');
+      if (!button) return;
+      const family = button.dataset.family;
+      const versions = families.get(family).slice().reverse();
+      const comparable = versions.filter(v => v.backtest);
+      dialog.dataset.family = family;
+      document.getElementById('family-title').textContent = family;
+      choices.innerHTML = versions.map(agent => {
+        const report = safe(performanceURL(agent));
+        const capital = agent.backtest?.start ?? agent.replay?.start ?? agent.startingCapital;
+        return `<article class="version">
+          <h3>${safe(agent.name)}</h3><p>${inr(capital)} starting capital</p>
+          <div>${agent.replay || agent.hasResults ? `<a href="${report}&amp;view=ticks" aria-label="${safe(agent.name)} since 7 September">${icon('clock')}Since 7 September</a>` : ''}
+            ${agent.backtest ? `<a href="${report}" aria-label="${safe(agent.name)} five-year backtest">${icon('chart')}Five-year backtest</a>` : ''}
+          </div></article>`;
+      }).join('') + (comparable.length > 1 ?
+        `<a class="compare-family" href="${safe(performanceURL(comparable[0]))}&amp;compare=family">${icon('compare')}Compare ${safe(family)} models</a>` : '');
+      dialog.showModal();
+      choices.scrollTop = 0;
+    };
+    drawEmblems(directory);
+  }
+
+  // Replays have account-level figures only. Do not infer trades from changes in NAV.
+  function replayProfile(agent) {
+    const account = agent.replay;
+    const stats = periodStats(account);
+    const loss = account.gains - stats.net;
+    return {
+      ...agent, ...stats, startingCapital: account.start, fees: account.fees,
+      gross: stats.net + account.fees, tradeCount: account.trades,
+      profitFactor: loss > .01 ? account.gains / loss : null,
+      winRate: account.trades ? account.wins / account.trades : null,
+      daily: account.closes.map(([day, value]) => ({day, equity: value - account.start}))
+    };
+  }
+
+  function bindFeatured(agents, selected) {
+    const choices = agents.filter(a => a.hasResults || a.replay);
+    const select = document.getElementById('overview-picker');
+    function activate(agent) {
+      requestedAgent = agent.key;
+      profile = agent.replay ? replayProfile(agent) : calculatePerformance(agent);
+      startingCapital = profile.startingCapital;
+      select.value = agent.key;
+      document.getElementById('report-label').textContent = agent.name;
+      document.getElementById('overview-history').href = performanceURL(agent);
+      document.getElementById('overview-history').hidden = !agent.backtest;
+      document.querySelector('.nav-performance').href = performanceURL(agent) + '&view=ticks';
+      document.getElementById('deployment-detail').textContent = agent.replay ? 'Tick replay · Simulated fills' : 'Paper trading · Simulated fills';
+      document.getElementById('overview-note').textContent = 'Net results include modeled fees and slippage on recorded market ticks with 50 ms order latency.' +
+        (agent.replay?.provisional?.length ? ` Provisional data for ${agent.replay.provisional.map(day => dated.format(new Date(day))).join(', ')}.` : '');
+      renderOverview();
+    }
+    setModelOptions(select, choices);
+    select.onchange = () => {
+      const url = new URL(location.href);
+      url.searchParams.set('agent', select.value);
+      history.replaceState(null, '', url);
+      activate(selectAgent(choices, select.value));
+    };
+    activate(selected);
   }
 
   function renderOverview() {
     document.querySelector('#update-status').hidden = true;
     document.querySelector('#overview-content').hidden = false;
     document.querySelector('#deployment-stamp').hidden = false;
-    document.querySelector('#overview-agent').textContent = profile.name;
-    document.querySelector('#overview-report').href = performanceURL(profile);
+    document.querySelector('#overview-report').href = performanceURL(profile) + '&view=ticks';
     canvas.setAttribute('aria-label', `${profile.name} closing NAV`);
     document.querySelector('#chart-period').textContent = `${profile.daily.length} recorded ${profile.daily.length === 1 ? 'session' : 'sessions'}`;
     const currentNAV = rupees.format(startingCapital + profile.net);
@@ -166,13 +216,18 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       currentNAV, rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees), rupees.format(profile.net)
     ]);
     fillStats('#metrics', [
-      profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),
+      profile.tradeCount ?? profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),
       fixed(profile.profitFactor, '×'), fixed(profile.winRate == null ? null : profile.winRate * 100, '%')
     ]);
     const drawdownBasis = profile.markedSessions === profile.daily.length ? 'Maximum drawdown includes intraday marks.'
       : profile.markedSessions ? 'Maximum drawdown includes available intraday marks.' : 'Maximum drawdown uses closing NAV.';
     document.querySelector('#metrics-note').textContent = `Sharpe and Sortino use daily net P&L, annualized over 252 sessions. ${drawdownBasis}`;
-    renderLatestSession();
+    latestCard.hidden = Boolean(profile.replay);
+    if (profile.replay) {
+      document.querySelector('#metrics-note').textContent = 'Sharpe and Sortino use daily returns above a 3.75% annual risk-free rate, annualized over 252 sessions. Maximum drawdown uses closing NAV.';
+    } else {
+      renderLatestSession();
+    }
     renderStatus();
     clearDay();
     animateNAV();
@@ -339,7 +394,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       (outcome === 'all' || (outcome === 'gain' ? trade.net > 0 : outcome === 'loss' ? trade.net < 0 : trade.net === 0)));
     const period = document.querySelector('#ledger-period');
     period.textContent = day ? dated.format(new Date(day)) : range(profile.daily);
-    document.querySelector('#ledger-all-sessions').hidden = !day;
+    document.querySelector('#ledger-reset').disabled = !day && marketFilter.value === 'all' && outcome === 'all';
     const emptyMessage = day && !session ? 'No recorded session on this date.'
       : day && !matchingDay.length ? 'No trades closed in this session.' : 'No trades match these filters.';
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -350,10 +405,10 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       ${rows.map(trade => `<tr data-lookup="${trade.lookup}"><td><strong>${safe(contractName(trade))}</strong><small>${date.format(new Date(trade.day))} · ${clockLabel(trade.exit)} IST</small><small class="mobile-size">${trade.entrySize}</small></td>
       <td class="number size-col">${trade.entrySize}</td><td class="number charge-col">${rupees.format(trade.charges)}</td><td class="number ${trade.net > 0 ? 'gain' : trade.net < 0 ? 'loss' : ''}"><strong>${rupees.format(trade.net)}</strong></td>
       <td class="trade-action"><button type="button" class="row-button" aria-label="View ${safe(contractName(trade))} trade on ${date.format(new Date(trade.day))} at ${clockLabel(trade.exit)}">Details <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></td></tr>`).join('') || `<tr><td colspan="5" class="ledger-empty">${emptyMessage}</td></tr>`}
-      </tbody></table></div><div class="pagination"><p role="status">${rows.length ? `${start + 1}–${start + rows.length} of ${filtered.length} trades` : '0 matching trades'}</p><div><button class="row-button" type="button" data-page="previous" ${tradePage === 0 ? 'disabled' : ''}>Previous</button><span class="page-indicator">${tradePage+1} / ${pages}</span><button class="row-button" type="button" data-page="next" ${tradePage + 1 >= pages ? 'disabled' : ''}>Next</button></div></div>`;
+      </tbody></table></div><div class="pagination"><p role="status">${rows.length ? `${start + 1}–${start + rows.length} of ${filtered.length} trades` : '0 matching trades'}</p><div><button class="row-button" type="button" data-page="previous" ${tradePage === 0 ? 'disabled' : ''}>${icon('previous')}Previous</button><span class="page-indicator">${tradePage+1} / ${pages}</span><button class="row-button" type="button" data-page="next" ${tradePage + 1 >= pages ? 'disabled' : ''}>Next${icon('next')}</button></div></div>`;
     if (focusAction) {
       const next = ledger.querySelector(`[data-page="${focusAction}"]:not(:disabled)`) ?? ledger.querySelector('[data-page]:not(:disabled)');
-      next?.focus();
+      next?.focus({preventScroll:true});
     }
   }
 
@@ -399,14 +454,22 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       if (!response.ok) throw new Error('Snapshot unavailable');
       const text = await response.text();
       if (text === snapshotText) return;
-      const agents = readAgents(text);
+      let agents = readAgents(text);
+      if (directory) {
+        agents = await withResearch(agents);
+        renderDirectory(agents);
+      }
       const agent = selectAgent(agents, requestedAgent);
-      if (directory) renderDirectory(agents);
+      if (canvas && (agent?.replay || agent?.hasResults)) {
+        bindFeatured(agents, agent);
+        snapshotText = text;
+        return;
+      }
       if (ledger) configureAgentPicker(document.querySelector('#ledger-agent-picker'), agents, agent,
         next => ledgerURL(next, dateFilter.value));
       if (!agent?.hasResults) {
         const message = agent ? `No recorded sessions for ${agent.name} yet.`
-          : agents.length ? 'This agent is not in the research archive.' : 'No agent records are available yet.';
+          : agents.length ? 'This model is not in the research archive.' : 'No model records are available yet.';
         if (ledger) {
           document.querySelector('#ledger-agent-name').textContent = agent?.name ?? 'Agent records';
           document.querySelector('#ledger-period').textContent = '';
@@ -429,7 +492,7 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       }
       profile = calculatePerformance(agent);
       startingCapital = agent.startingCapital;
-      if (canvas) renderOverview();
+
       if (ledger) {
         trades = [...profile.trades].sort((a, b) => b.exit - a.exit).map((trade, lookup) => {
           const entries = (trade.fills ?? []).filter(fill => fill.stage === 'entry');
@@ -444,10 +507,17 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
         document.querySelector('#ledger-filters').hidden = false;
         document.querySelector('#ledger-agent-name').textContent = profile.name;
         document.querySelector('#trade-agent-name').textContent = `${profile.name} · Trade record`;
-        document.querySelector('#ledger-performance').href = performanceURL(profile);
+        document.querySelector('#ledger-performance').href = performanceURL(profile) + '&view=ticks';
         document.querySelector('#ledger-performance').hidden = false;
         document.querySelector('#cost-total').textContent = rupees.format(profile.fees);
         document.querySelector('#ledger-cost').hidden = false;
+        const selectedDay = new URLSearchParams(location.search).get('day');
+        const days = profile.daily.map(d => d.day).reverse();
+        if (selectedDay && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay) &&
+            Number.isFinite(Date.parse(selectedDay)) && !days.includes(selectedDay)) days.unshift(selectedDay);
+        dateFilter.replaceChildren(new Option('All sessions', ''),
+          ...days.map(day => new Option(dated.format(new Date(day)), day)));
+        if (days.includes(selectedDay)) dateFilter.value = selectedDay;
         const chosenMarket = marketFilter.value;
         const markets = [...new Set([...profile.markets, ...trades.map(trade => trade.underlying)].filter(Boolean))];
         marketFilter.replaceChildren(new Option('All markets', 'all'),
@@ -459,6 +529,8 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
     } catch {
       if (profile) return;
       if (canvas) {
+        directory.setAttribute('aria-busy','false');
+        directory.textContent = 'The model directory is unavailable. Please reload to try again.';
         document.querySelector('#deployment-stamp').hidden = true;
         document.querySelector('#overview-content').hidden = true;
       }
@@ -485,7 +557,6 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
   });
   [marketFilter,outcomeFilter].forEach(filter=>filter?.addEventListener('change',()=>{tradePage=0;renderLedger();}));
   if (dateFilter) {
-    dateFilter.value = new URLSearchParams(location.search).get('day') ?? '';
     const changeDay = () => {
       tradePage = 0;
       const url = new URL(location.href);
@@ -495,17 +566,15 @@ import { readAgents, selectAgent, latestSession, performanceURL, ledgerURL, conf
       renderLedger();
     };
     dateFilter.addEventListener('change', changeDay);
-    document.querySelector('#ledger-all-sessions').addEventListener('click', () => {
-      dateFilter.value = '';
+    document.querySelector('#ledger-reset').addEventListener('click', () => {
+      for (const filter of [marketFilter, outcomeFilter, dateFilter]) {
+        filter.selectedIndex = 0;
+        filter.dispatchEvent(new Event('sync'));
+      }
       changeDay();
-      dateFilter.focus();
+      (document.getElementById('ledger-market-trigger') ?? marketFilter).focus({preventScroll:true});
     });
   }
-  tradeDialog?.addEventListener('click',event=>{
-    if(event.target!==tradeDialog)return;
-    const bounds=tradeDialog.getBoundingClientRect();
-    if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)tradeDialog.close();
-  });
   tradeDialog?.addEventListener('close',()=>{if(dialogTrigger?.isConnected)dialogTrigger.focus({preventScroll:true});dialogTrigger=null;});
   if (canvas) {
     canvas.addEventListener('pointermove', event => {
