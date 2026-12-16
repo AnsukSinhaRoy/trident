@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {periodStats, periods, paperAccount, sharedWindow, navSeries} from '../dist/research.mjs';
-import {readAgents, selectAgent, latestSession, ledgerURL} from '../dist/portfolio.mjs';
+import {readAgents, selectAgent, latestSession, ledgerURL, entrySizes, ledgerTotals} from '../dist/portfolio.mjs';
 import {calculatePerformance} from '../dist/metrics.mjs';
 
 const data = name => readFileSync(new URL('../dist/data/' + name + '.json', import.meta.url), 'utf8');
@@ -132,4 +132,19 @@ test('comparison curves preserve rupee balances across different capital bases',
     assert.equal(series.at(-1), agents[i].backtest.closes.at(-1)[1]);
     assert.deepEqual(series.slice(1), account.closes.map(point => point[1]));
   }
+});
+
+test('ledger totals follow filters and paired entry sizes stay separate', () => {
+  const models = readAgents(data('portfolio'));
+  const kestrel = calculatePerformance(selectAgent(models, 'kestrel-1'));
+  const {trades} = latestSession(kestrel);
+  assert.deepEqual(ledgerTotals(trades), {net:-12963.17, charges:450.67});
+  assert.deepEqual(ledgerTotals(trades.filter(t => t.strike === 25950)), {net:-9412.59, charges:189.09});
+  assert.deepEqual(ledgerTotals([]), {net:0, charges:0});
+  const paired = trades.find(t => t.optionType === 'CE + PE');
+  assert.deepEqual(entrySizes(paired), [
+    {type:'PE', lots:3, units:195}, {type:'CE', lots:3, units:195}
+  ]);
+  const fill = paired.fills[0];
+  assert.deepEqual(entrySizes({fills:[fill, fill]}), [{type:'PE', lots:6, units:390}]);
 });

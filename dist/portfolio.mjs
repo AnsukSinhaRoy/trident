@@ -75,3 +75,24 @@ export function latestSession(profile) {
     .sort((a, b) => (b.exit ?? -Infinity) - (a.exit ?? -Infinity));
   return { ...session, trades };
 }
+
+// Split fills for the same contract add up. Calls and puts are distinct legs.
+export function entrySizes(trade) {
+  const groups = new Map();
+  for (const fill of trade.fills ?? []) {
+    if (fill.stage !== 'entry') continue;
+    const type = fill.optionType ?? trade.optionType;
+    if (!groups.has(type)) groups.set(type, []);
+    groups.get(type).push(fill);
+  }
+  return [...groups].map(([type, fills]) => {
+    const sum = key => fills.every(f => Number.isFinite(f[key]))
+      ? fills.reduce((total, f) => total + f[key], 0) : null;
+    return {type, lots:sum('lots'), units:sum('units')};
+  });
+}
+
+export function ledgerTotals(trades) {
+  const total = field => trades.reduce((sum, t) => sum + Math.round(t[field] * 100), 0) / 100;
+  return {charges:total('charges'), net:total('net')};
+}
