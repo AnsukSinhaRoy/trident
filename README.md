@@ -1,20 +1,20 @@
-# Trident
+# Ceryn
 
-An independent research project on automated decision-making in financial markets.
+Ceryn is an automated options trading agent for NIFTY and BANK NIFTY. Its models belong to the Trident and Kestrel families.
 
 Trident 1 is the first fully automated options trading agent developed as part of this project, focusing on NIFTY and BANK NIFTY options. The research explores how trading decisions can be made under uncertainty, how strategies behave under changing market conditions, and how execution costs and risk affect their performance.
 
-The first agent was deployed on 7 September 2026 for evaluation using live market data and simulated fills.
+The first agent was deployed on 7 September 2026 for evaluation using live market data and simulated fills. Trident 1, Trident 2 and Kestrel 1 also have separate five-year NIFTY options backtests from 27 May 2021 through 27 May 2026.
 
 ## The observatory
 
-This repository contains the public research observatory for Trident. It is intended to document the performance of individual agents over time and provide a basis for comparing future iterations.
+This repository contains the public research observatory for Ceryn. It is intended to document the performance of individual agents over time and provide a basis for comparing future iterations.
 
-- **Performance:** Closing NAV, returns, drawdown, trade statistics, daily P&L and sensitivity analysis.
-- **Execution:** Tick-level execution assumptions, transaction costs and an interactive ledger with entry and exit fills.
-- **Agents:** A directory of research agents, designed to accommodate subsequent versions.
+- **Performance** includes interactive closing balances, drawdowns, closing NAV comparisons in rupees, annual growth, monthly returns and risk statistics.
+- **Execution** describes simulation assumptions and transaction costs. The Trident 1 paper trading report retains daily P&L, sensitivity analysis and the interactive ledger.
+- **Models** groups versions by family and links separately to one-minute backtests and later tick simulations.
 
-The published results include historical tick replays and real-time simulations. Performance metrics are calculated from the published session and trade records rather than maintained as separate, hard-coded figures.
+Trident 2 opens by default. The two Trident agents start at ₹5 lakh and Kestrel 1 at ₹15 lakh in each window. Trident 1’s original ₹10 lakh historical run is rebased to ₹5 lakh by retaining every daily rupee change and recalculating all balance-based statistics. No trades were resized or rerun. The five-year report uses daily closing equity after costs, including flat sessions. Each run year starts on 27 May and the last year includes 27 May 2026. Calendar years are also available. The maximum drawdown percentage corresponds to the largest rupee decline from a closing peak. The paper trading overview additionally includes intraday marks.
 
 The repository does not contain the trading engine, proprietary strategy logic, market-data acquisition infrastructure or raw tick datasets. The animated decision-engine visualization is illustrative.
 
@@ -43,7 +43,9 @@ trident/
 │   ├── performance.html       # Empirical performance analysis
 │   ├── execution.html         # Execution methodology and trade ledger
 │   ├── about.html             # Research motivation and creator
-│   ├── data/portfolio.json    # Published research snapshot
+│   ├── data/portfolio.json    # Published paper trading ledger
+│   ├── data/research.json     # Account summaries and daily closes
+│   ├── research.mjs           # Daily and periodic account statistics
 │   ├── metrics.mjs            # Core performance calculations
 │   ├── research-metrics.mjs   # Additional empirical analysis
 │   └── ...                    # Interface, charts and visualization
@@ -52,15 +54,21 @@ trident/
 └── vercel.json
 ```
 
-To publish new results, replace `dist/data/portfolio.json` with a reviewed version 2 snapshot. Include completed sessions even when no trades occur. The homepage displays the latest recorded session, its total net P&L, and up to four closed trades ordered by exit time.
+To refresh paper trading, replace `dist/data/portfolio.json` with a reviewed version 2 snapshot. Include completed sessions even when no trades occur. The homepage displays the latest recorded session, its total net P&L, and up to four closed trades ordered by exit time.
 
 Add each agent version as a separate entry in `profiles`, with a stable `id`, display `name`, `startingCapital`, `sessions`, and `trades`. Set `family` to group versions in the directory. Optional `description`, `status`, `markets`, and `deployed` fields supply the directory metadata. Existing archives can still supply starting capital at the snapshot level. The original `trident` ID also resolves at `performance.html?agent=trident-1`.
 
-Agent reports link to the shared trade ledger with the selected agent and, when applicable, the session date. The comparison controls appear for agents with shared recorded sessions and a usable starting NAV. Verified `expiry` dates enable days-to-expiry analysis. Use a numeric `strike` and an `optionType` of `CE` or `PE` for complete contract labels.
+Use `performance.html?agent=trident-2&compare=family` for a side-by-side comparison on shared sessions. Use `performance.html?agent=trident-2` for a historical report and append `&view=ticks` for its separate tick simulation. Only agents with published trades expose a ledger. Verified `expiry` dates enable days-to-expiry analysis. Use a numeric `strike` and an `optionType` of `CE` or `PE` for complete contract labels.
+
+## Historical data refresh
+
+Run `python tools/export_research.py --help` for the required directory order. Supply the three completed one-minute run directories and the two reviewed tick replay directories. The exporter checks capital, dates, status and closing balances, then writes only agent identities, daily account closes, summary figures and provisional dates to `dist/data/research.json`. Store all source directories outside this repository. Routine ledger updates do not require this export.
+
+Run `node --test tests/research.test.mjs` to check the published figures and export format. When replacing historical data, verify updated expectations against the source overview.
 
 ## Research scope
 
-Trident is an ongoing independent research effort. Its published performance comes from simulations. The project does not manage client funds, solicit investments, provide trading signals or offer investment advice.
+Ceryn is an ongoing independent research effort. Its published performance comes from simulations. The project does not manage client funds, solicit investments, provide trading signals or offer investment advice.
 
 ## Creator
 

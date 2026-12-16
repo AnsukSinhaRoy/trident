@@ -1,4 +1,4 @@
-/* Trident interface system. Geometry and state tokens shared by all four pages.
+/* Ceryn interface system. Geometry and state tokens shared by all four pages.
    The observatory canvas and its responsive composition remain in styles.css. */
 :root {
   --surface: #fff; --ivory: #f5f7fa; --soft: #eef2f7;
@@ -149,7 +149,6 @@ html:has(dialog[open]) {overflow:hidden;}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
 
 /* Mobile fill records retain all columns without requiring a horizontal gesture. */
-@media(max-width:760px){html{scrollbar-gutter:auto;}}
 @media(max-width:560px){
  .fill-detail .ledger-scroll{overflow:visible;border:0;border-radius:0;}
  .fill-detail table,.fill-detail tbody{display:block;}
@@ -204,27 +203,6 @@ html {scroll-padding-top:calc(var(--header-height) + 12px);}
  .nav-full{display:none;}.nav-short{display:inline;}
  .observatory-home .hero-copy>.kicker{font-size:9px;letter-spacing:.105em;}
 }
-.filter-picker {position:relative;min-width:0;}
-.ledger-filter {min-width:180px;}
-.ledger-filter select[hidden],.filter-options[hidden] {display:none!important;}
-.filter-trigger {display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:46px;padding:10px 13px 10px 15px;border:1px solid #c8d4e0;border-radius:13px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:580;text-align:left;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s;}
-.filter-trigger:hover {border-color:#90a8bf;background:#f9fbfd;}
-.filter-trigger[aria-expanded=true] {border-color:#7294b5;box-shadow:0 0 0 3px #315c8712;background:#f6f9fc;}
-.filter-trigger svg {flex:none;color:#57728c;transition:transform .18s var(--ease-ui);}
-.filter-trigger[aria-expanded=true] svg {transform:rotate(180deg);}
-.filter-value {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.filter-options {position:absolute;z-index:12;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:calc(100vw - 32px);padding:5px;background:#fff;border:1px solid #dce4ed;border-radius:15px;box-shadow:0 8px 28px #162d4520;animation:picker-in .16s var(--ease-ui) both;}
-.opens-up .filter-options {top:auto;bottom:calc(100% + 6px);}
-.filter-option {display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:42px;padding:9px 11px;border-radius:10px;color:var(--ink);font-size:13px;cursor:pointer;outline:none;}
-.filter-option svg {visibility:hidden;flex:none;}
-.filter-option[aria-selected=true] {background:#e8f0f8;color:#254b70;font-weight:650;}
-.filter-option[aria-selected=true] svg {visibility:visible;}
-.filter-option:hover,.filter-option:focus-visible {background:#f0f4f8;box-shadow:inset 0 0 0 1px #c4d4e4;}
-.filter-option[aria-selected=true]:focus-visible,.filter-option[aria-selected=true]:hover {background:#e1ebf5;}
-@keyframes picker-in {from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
-@media(max-width:560px){.ledger-filter{min-width:0;flex:1 1 120px;}.filter-trigger{font-size:13px;padding-inline:11px;gap:5px;}.filter-options{width:100%;}.filter-option{gap:6px;padding-inline:8px;}}
-@media(prefers-reduced-motion:reduce){.filter-options{animation:none!important;}.filter-trigger,.filter-trigger svg{transition:none!important;}}
-
 /* Mobile layout and explicit site navigation. */
 .observatory-home .masthead nav a[aria-current=page],
 .observatory-home .masthead nav a[aria-current=location] {background:#ffffff18;color:#f0f5fa;box-shadow:none;}

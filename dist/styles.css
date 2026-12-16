@@ -10,7 +10,6 @@
   --muted: #565d52;
   --line: #dde1d9;
   --bronze: #80511e;
-  --symbol: polygon(50% 0, 61% 23%, 54% 19%, 54% 56%, 70% 52%, 79% 44%, 81% 24%, 68% 32%, 81% 8%, 91% 27%, 87% 49%, 78% 60%, 54% 67%, 54% 99%, 46% 99%, 46% 67%, 22% 60%, 13% 49%, 9% 27%, 19% 8%, 32% 32%, 19% 24%, 21% 44%, 30% 52%, 46% 56%, 46% 19%, 39% 23%);
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   color: var(--ink);
   background: var(--night);
@@ -45,7 +44,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 .masthead { color: #fbf1e4; border-bottom: 1px solid #ecba7830; background: #141715; }
 .masthead-inner { min-height: 70px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; font-size: 16px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
-.mark { display: inline-block; width: 24px; height: 24px; clip-path: var(--symbol); background: var(--gold); flex: none; }
+.mark { display: inline-block; width: 24px; height: 24px; mask: url("ceryn.svg") center/contain no-repeat; background: var(--gold); flex: none; }
 nav { display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); }
 nav a { color: #dfd9cb; font-size: 14px; font-weight: 640; text-decoration: none; white-space: nowrap; }
 nav a:hover, nav a[aria-current=page] { color: var(--gold); }

@@ -1,5 +1,3 @@
-import { calculatePerformance } from './metrics.mjs?v=session-net';
-
 const initialAgent = {
   family: 'Trident',
   deployed: '2026-09-07',
@@ -27,7 +25,8 @@ export function readAgents(text) {
 
 export function selectAgent(agents, id) {
   if (id !== null) return agents.find(agent => id === agent.key || id === agent.id);
-  return agents.find(agent => agent.key === 'trident-1') ?? agents[0];
+  return agents.find(agent => agent.key === 'trident-2')
+    ?? agents.find(agent => agent.key === 'trident-1') ?? agents[0];
 }
 
 export function performanceURL(agent) {
@@ -40,15 +39,27 @@ export function ledgerURL(agent, day) {
   return `execution.html?${params}#ledger`;
 }
 
+export function setModelOptions(select, agents) {
+  const groups = new Map();
+  for (const agent of agents) {
+    if (!groups.has(agent.family)) {
+      const group = document.createElement('optgroup');
+      group.label = agent.family;
+      groups.set(agent.family, group);
+    }
+    groups.get(agent.family).append(new Option(agent.name, agent.key));
+  }
+  select.replaceChildren(...groups.values());
+}
+
 export function configureAgentPicker(form, agents, selected, destination) {
   const select = form.querySelector('select');
-  const options = agents.map(agent => new Option(agent.name, agent.key));
+  setModelOptions(select, agents);
   if (!selected) {
-    const placeholder = new Option('Choose an agent', '', true, true);
+    const placeholder = new Option('Choose a model', '', true, true);
     placeholder.disabled = true;
-    options.unshift(placeholder);
+    select.prepend(placeholder);
   }
-  select.replaceChildren(...options);
   if (selected) select.value = selected.key;
   form.hidden = agents.length === 0 || (agents.length === 1 && Boolean(selected));
   select.onchange = () => {
@@ -63,34 +74,4 @@ export function latestSession(profile) {
     .filter(trade => trade.day === session.day)
     .sort((a, b) => (b.exit ?? -Infinity) - (a.exit ?? -Infinity));
   return { ...session, trades };
-}
-
-export function compareAgents(primary, other) {
-  const second = calculatePerformance(other);
-  const secondDates = new Map(second.daily.map(({ day }, index) => [day, index]));
-  const common = primary.daily.flatMap(({ day }, i) => {
-    const j = secondDates.get(day);
-    return j === undefined ? [] : [{ day, i, j }];
-  });
-  if (!common.length) return null;
-
-  const first = common[0];
-  const firstStart = primary.startingCapital + (primary.daily[first.i - 1]?.equity ?? 0);
-  const secondStart = second.startingCapital + (second.daily[first.j - 1]?.equity ?? 0);
-  if (firstStart <= 0 || secondStart <= 0) return null;
-
-  const values = common.map(({ i, j }) => [
-    100 * (primary.startingCapital + primary.daily[i].equity) / firstStart,
-    100 * (second.startingCapital + second.daily[j].equity) / secondStart
-  ]);
-  const stats = [0, 1].map(index => {
-    let peak = 100;
-    let drawdown = 0;
-    for (const row of values) {
-      peak = Math.max(peak, row[index]);
-      drawdown = Math.min(drawdown, row[index] / peak - 1);
-    }
-    return { netReturn: values.at(-1)[index] / 100 - 1, drawdown };
-  });
-  return { days: common.map(({ day }) => day), values: [[100, 100], ...values], stats };
 }

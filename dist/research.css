@@ -1,0 +1,134 @@
+/* Directory and account reports share the observatory's paper and ink palette. */
+.analysis-actions { display:flex; flex-wrap:wrap; gap: 10px; }
+.analysis-actions .button:not(.primary) { background: transparent; color: #d6eafa; border: 1px solid #96bad0; }
+.analysis-actions .button:not(.primary):hover { background: #1e3c56; }
+.account-headlines, #risk-stats {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: repeat(3, auto);
+  gap: 16px;
+  justify-content: space-between;
+}
+#account dt { font-size: 13px; color: var(--muted); }
+#account dd { margin-top: 4px; font-size: clamp(1rem, 1.5vw, 1.4rem); font-weight: 630; letter-spacing: -.025em; }
+.report-controls, .account-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.report-controls { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+.report-controls form { margin: 0; }
+.report-controls select { min-width: 170px; }
+.record-tabs, .view-switch { display: inline-flex; gap: 3px; padding: 4px; background: var(--surface-2); border-radius: 12px; }
+.record-tabs a, .view-switch button {
+  background: transparent;
+  padding: 0 16px;
+  min-height: 38px;
+  border: 0;
+  cursor: pointer;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.record-tabs a:hover, .view-switch button:hover { color: var(--ink); background: #ffffff70; }
+.record-tabs a[aria-current] { background: #163753; color: white; }
+.record-tabs a::after { display: none; }
+.view-switch button { min-height: 34px; padding-inline: 12px; font-size: 13px; }
+.view-switch button[aria-pressed=true] { background: var(--white); color: var(--ink); box-shadow: 0 1px 3px #1232; }
+#account { font-variant-numeric: tabular-nums; }
+#account p, #curve-caption { color: var(--muted); font-size: 14px; line-height: 1.55; }
+#account h2 { font-size: clamp(1.4rem,2.4vw,2rem); font-weight: 630; letter-spacing: -.035em; }
+.account-headlines { grid-template-columns: repeat(6,auto); padding: 17px 0 24px; }
+#account .account-headlines dd { font-size: clamp(1.15rem,1.95vw,1.8rem); }
+.account-figure { background: var(--surface); padding: clamp(14px,2vw,28px); border: 1px solid var(--line); border-radius: 16px; }
+#curve { touch-action: pan-y; cursor: crosshair; user-select: none; }
+#curve svg { display: block; max-width: 100%; overflow: visible; }
+#curve text { font-size: 12px; fill: var(--muted); }
+#curve-reading { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); margin-block: 12px; font-size: 14px; }
+#curve-caption { margin-top: 10px; font-size: 13px; }
+#annual, #monthly, .account-details { margin-top: clamp(32px,4vw,60px); }
+#annual-basis, #monthly-note { margin-block: 8px 18px; }
+#months > div { display: grid; grid-template-columns: repeat(13,1fr); gap: 4px; margin-bottom: 4px; align-items: center; font-size: clamp(12px,1vw,15px); }
+#months span { padding: 12px 0; text-align: center; border-radius: 4px; background: color-mix(in srgb, var(--tone) var(--tint), var(--surface)); }
+#months .month-head { color: var(--muted); font-weight: 600; }
+#months b { position: absolute; clip-path: inset(50%); }
+#annual-table table { width: 100%; border-collapse: collapse; text-align: right; font-size: clamp(13px,1.1vw,16px); }
+#annual-table :is(th,td) { border-bottom: 1px solid var(--line); padding: 16px 8px; text-align: right; white-space: nowrap; }
+#annual-table th:first-child { text-align: left; padding-left: 0; }
+#annual-table thead th { color: var(--muted); font-weight: 550; font-size: 13px; }
+#annual-table small { color: var(--muted); font-size: .86em; }
+#annual-table span { display: inline-block; min-width: 7em; font-weight: 660; }
+#annual-table span.negative { color: var(--negative); }
+#annual-table span.positive { color: var(--positive); }
+#annual-table i { display: block; margin-top: 4px; height: 4px; background: currentColor; border-radius: 3px; }
+#annual-table tbody tr:hover { background: var(--soft); }
+#risk-stats { grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 18px 0; padding: 22px 0; border-block: 1px solid var(--line); }
+.account-details details { margin: 18px 0 24px; }
+.account-details details p { margin: 10px 15px; max-width: 94ch; }
+@media (max-width: 960px) {
+  #months > div { grid-template-columns: repeat(6,1fr); margin-bottom: 12px; }
+  #months .month-head, #months span:empty { display: none; }
+  #months strong { grid-column: 1/-1; font-size: 14px; }
+  #months b { position: static; clip-path: none; display: block; font-size: 11px; font-weight: 550; }
+  .account-headlines { grid-template-columns: repeat(3,1fr); }
+  #annual-table thead { position:absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #annual-table :is(table,tbody) { display: block; }
+  #annual-table tbody tr { display:grid; grid-template-columns: repeat(4,1fr); gap: 15px; padding-block: 18px; border-top: 1px solid var(--line); }
+  #annual-table tbody :is(th,td) { padding: 0; border: none; text-align: left; font-size: 15px; }
+  #annual-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  #annual-table tbody th { font-size: 18px; align-self: center; }
+  #annual-table small { display: block; font-size: 12px; }
+}
+@media (max-width: 680px) {
+  #months > div { grid-template-columns: repeat(4,1fr); }
+  .account-headlines, #risk-stats { grid-template-columns: repeat(2,1fr); gap: 14px; }
+  .report-controls form, .record-tabs, .view-switch { width: 100%; }
+  .report-controls select, .record-tabs a, .view-switch button { flex: 1 0 auto; }
+  .record-tabs a { font-size: 13px; padding: 0 6px; }
+  .view-switch button { font-size: 12px; padding: 0 4px; }
+  #curve text { font-size: 10px; }
+  #curve-reading { display: grid; grid-template-columns: auto auto; gap: 5px; font-size: 12px; }
+  #annual-table tbody tr { grid-template-columns: repeat(2,1fr); gap: 12px; }
+  #annual-table tbody th { font-size: 21px; }
+  #annual-table span { min-width: 80%; }
+  #annual-table small { display: inline; }
+}
+@media (max-width: 379px) {
+  .view-switch button { font-size: 11px; padding: 0 2px; }
+  #curve-reading { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .view-switch button, .record-tabs a { transition: color .16s, background .16s; }
+  #curve svg { animation: account-in .28s ease-out; }
+  #annual-table i { transform-origin: left; animation: bar-in .4s ease-out; }
+  @keyframes bar-in { from { transform: scaleX(0); } }
+  @keyframes account-in { from { opacity: .45; } }
+}
+
+.model-tools { display:flex; align-items:center; flex-wrap:wrap; gap: 8px 20px; }
+.family-link { font-size:14px; color:var(--bronze); font-weight:630; text-decoration: none; display:inline-flex; gap:8px; align-items:center; min-height:42px; }
+.family-link:hover { text-decoration:underline; text-underline-offset:4px; }
+
+#family-summary { margin: 18px 0 28px; overflow-x:auto; }
+#family-summary table, #annual-table.family-years table { border-collapse:collapse; width:100%; table-layout:fixed; font-size:15px; }
+#family-summary th, #family-summary td, #annual-table.family-years :is(th,td) { padding:12px 0; border-bottom:1px solid var(--line); text-align:right; }
+#family-summary th:first-child, #annual-table.family-years th:first-child { text-align:left; font-weight:550; color:var(--muted); }
+#family-summary a, #annual-table.family-years a { color:var(--bronze); text-underline-offset:4px; }
+#family-summary tr:nth-child(2) { font-weight:700; color:var(--bronze); }
+#annual-table.family-years table { display:table; }
+#annual-table.family-years tbody { display:table-row-group; }
+#annual-table.family-years thead { position:static; clip-path:none; width:auto; height:auto; display:table-header-group; }
+#annual-table.family-years tr { display:table-row; }
+#annual-table.family-years td::before { content:none; }
+@media(max-width:680px) {
+  .model-tools { width:100%; }
+  .model-tools form { width:100%; }
+  #family-summary table, #annual-table.family-years :is(th,td) { font-size:13px; }
+}

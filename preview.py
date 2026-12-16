@@ -1,4 +1,4 @@
-"""Serve the standalone Trident site locally and open it in a browser."""
+"""Serve the standalone Ceryn site locally and open it in a browser."""
 
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +13,7 @@ def main() -> None:
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         address, port = server.server_address
         url = f"http://{address}:{port}/"
-        print(f"Trident preview is open at {url}. Press Ctrl+C to stop.", flush=True)
+        print(f"Ceryn preview is open at {url}. Press Ctrl+C to stop.", flush=True)
         Timer(0.4, webbrowser.open, args=(url,)).start()
         try:
             server.serve_forever()

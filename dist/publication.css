@@ -121,7 +121,6 @@
 .workflow-timeline li h3 { font-size: 1rem; }
 .workflow-timeline li p { margin-top: 6px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
 .ledger-heading-links { display: grid; justify-items: end; gap: 5px; }
-.ledger-tools #ledger-all-sessions { min-height: 44px; }
 .ledger[aria-busy=false]:not(:has(table)), .ledger:not([aria-busy]):not(:has(table)) { padding: 16px; }
 
 .creator-why { align-self: center; }

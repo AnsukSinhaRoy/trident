@@ -2,30 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
-  <meta name="description" content="Agent research reports covering daily profit and loss, drawdown, outlier sensitivity and trade behavior.">
-  <meta name="theme-color" content="#f7f9fb"><title>Agent performance · Trident</title>
-  <link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="design-system.css">
-  <link rel="stylesheet" href="midnight.css">
+  <meta name="description" content="Compare five-year backtests, annual growth, drawdowns and tick simulations for Trident 1, Trident 2 and Kestrel 1.">
+  <meta name="theme-color" content="#f7f9fb"><title>Model performance · Ceryn</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=ceryn"><link rel="stylesheet" href="styles.css?v=ceryn">
+  <link rel="stylesheet" href="design-system.css?v=controls-2">
+  <link rel="stylesheet" href="midnight.css?v=controls-2">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <link rel="stylesheet" href="publication.css">
-  <script type="module" src="analysis-page.mjs?v=recorded-sessions"></script>
-  <script type="module" src="site.js"></script>
-  <script type="module" src="interface.js"></script>
-  <script type="module" src="delight.js"></script>
+  <link rel="stylesheet" href="publication.css?v=controls-2">
+  <link rel="stylesheet" href="research.css?v=controls-2">
+  <script type="module" src="analysis-page.mjs?v=menus"></script>
+  <script type="module" src="site.js?v=menus"></script>
+  <script type="module" src="interface.js?v=menus"></script>
+  <link rel="stylesheet" href="controls.css?v=controls-2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead">
   <div class="wrap masthead-inner">
-    <a class="brand" href="./" aria-label="Trident home"><span class="mark" aria-hidden="true"></span>Trident</a>
+    <a class="brand" href="./" aria-label="Ceryn home"><span class="mark" aria-hidden="true"></span>Ceryn</a>
     <nav aria-label="Main">
       <div class="mobile-dock">
         <a class="nav-home" href="./">Home</a>
-        <a href="./#agents" class="nav-agents">Agents</a>
-        <a class="nav-performance" href="performance.html" aria-current="page" aria-label="Performance analysis"><span class="nav-full">Performance analysis</span><span class="nav-short" aria-hidden="true">Performance</span></a>
+        <a href="./#agents" class="nav-agents">Models</a>
+        <a class="nav-performance" href="performance.html" aria-current="page" aria-label="Performance"><span class="nav-full">Performance</span><span class="nav-short" aria-hidden="true">Performance</span></a>
         <a class="nav-methodology" href="execution.html">Methodology</a>
       </div>
       <a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a>
@@ -35,13 +35,65 @@
 <main id="main">
 <section class="execution-hero research-banner analysis-hero report-banner" data-banner="performance" aria-labelledby="performance-title">
   <div class="wrap research-banner-inner">
-    <div class="research-banner-copy"><p class="kicker">Research record</p><h1 id="performance-title"><span id="report-agent-name">Trident 1</span> performance</h1></div>
-    <div class="research-banner-meta"><p id="archive-period" role="status">Loading trading record…</p><a id="report-ledger" class="banner-action" href="execution.html?agent=trident-1#ledger" hidden>Trade ledger <span aria-hidden="true">↗</span></a></div>
+    <div class="research-banner-copy"><p class="kicker">Model report</p><h1 id="performance-title"><span id="report-agent-name">Trident 2</span> performance</h1></div>
+    <div class="research-banner-meta"><p id="archive-period" role="status">Loading trading record…</p><a id="report-ledger" class="banner-action" href="execution.html?agent=trident-1#ledger" hidden data-icon="ledger">Trade ledger</a></div>
   </div>
 </section>
 <section class="section analysis-section"><div class="wrap">
-  <form id="report-agent-picker" class="report-picker" hidden><label for="report-agent">Agent</label><select id="report-agent" name="agent"></select></form>
+  <div class="report-controls">
+  <div class="model-tools">
+  <form id="report-agent-picker" class="report-picker" hidden><label for="report-agent">Model</label><select id="report-agent" name="agent"></select></form>
+  <a class="family-link" id="family-link" hidden>Compare versions</a>
+  </div>
+  <nav class="record-tabs" id="record-tabs" aria-label="Performance period" hidden>
+    <a id="replay-link" data-icon="clock">Since 7 September</a><a id="history-link" data-icon="chart">5-year backtest</a>
+  </nav>
+  </div>
   <p id="analysis-error" role="status" hidden></p>
+  <section id="account" hidden aria-label="Account overview">
+    <p id="record-source"></p>
+    <div id="family-summary" hidden></div>
+    <dl class="account-headlines" id="headlines"></dl>
+    <figure class="account-figure">
+      <div class="account-heading">
+        <h2 id="curve-title">Account value</h2>
+        <div class="view-switch" id="chart-mode" role="group" aria-label="Chart view">
+          <button value="balance" data-icon="chart" aria-pressed="true">Balance</button>
+          <button value="decline" data-icon="decline" aria-pressed="false">Drawdown</button>
+          <button value="compare" data-icon="compare" aria-pressed="false">Compare models</button>
+        </div>
+      </div>
+      <div id="curve-reading" aria-live="polite"></div>
+      <div id="curve" role="slider" aria-labelledby="curve-title" aria-valuemin="0" tabindex="0"></div>
+      <figcaption id="curve-caption"></figcaption>
+    </figure>
+    <section id="annual" aria-labelledby="annual-title">
+      <div class="account-heading">
+        <h2 id="annual-title">Year by year</h2>
+        <div class="view-switch" id="year-mode" role="group" aria-label="Annual periods">
+          <button value="run" aria-pressed="true">May to May</button>
+          <button value="calendar" aria-pressed="false">Calendar years</button>
+        </div>
+      </div>
+      <p id="annual-basis"></p>
+      <div id="annual-table"></div>
+    </section>
+    <section id="monthly" aria-labelledby="monthly-title">
+      <h2 id="monthly-title">Monthly returns</h2>
+      <p id="monthly-note"></p>
+      <div id="months"></div>
+    </section>
+    <section class="account-details">
+      <h2>Risk and trading activity</h2>
+      <dl id="risk-stats"></dl>
+      <p id="risk-note"></p>
+      <details class="analysis-details"><summary>How the figures are calculated</summary>
+        <p>Net return measures the change from the opening balance. CAGR annualizes that change over the full backtest using 365.25 days per year. Each period starts with the previous close.</p>
+        <p>Maximum drawdown is the largest rupee drop from a running peak at the daily close. The percentage uses the same peak. An earlier, smaller rupee drop can have a larger percentage.</p>
+        <p>Sharpe and Sortino use daily returns above a 3.75% annual risk-free rate and 252 trading days per year. Sharpe uses sample standard deviation. Sortino uses the root mean square of shortfalls across all days. A change of ₹0.50 or less counts as flat.</p>
+      </details>
+    </section>
+  </section>
   <div id="report-content" hidden>
   <p class="research-notice analysis-disclosure">Paper trading · Net P&amp;L after simulated charges</p>
   <dl class="analysis-stats" id="analysis-stats" aria-label="Archive summary" aria-busy="true">
@@ -60,17 +112,8 @@
     <details class="analysis-details"><summary>View all daily values</summary><div class="analysis-table-wrap" id="daily-table"></div></details>
   </section>
   <nav class="analysis-jump" aria-label="Report sections">
-    <a href="#daily">Daily P&amp;L</a><a href="#agent-comparison" id="compare-link" hidden>Compare agents</a><a href="#sensitivity">Sensitivity</a><a href="#expectancy">Trade expectancy</a><a href="#holding">Holding periods</a><a href="#expiry" id="expiry-link" hidden>Time to expiry</a>
+    <a href="#daily">Daily P&amp;L</a><a href="#sensitivity">Sensitivity</a><a href="#expectancy">Trade expectancy</a><a href="#holding">Holding periods</a><a href="#expiry" id="expiry-link" hidden>Time to expiry</a>
   </nav>
-  <section class="analysis-block" id="agent-comparison" hidden aria-labelledby="compare-title">
-    <header class="analysis-heading"><h2 id="compare-title">Compare agents</h2><p id="compare-period"></p></header>
-    <div class="report-picker"><label for="compare-agent">Compare with</label><select id="compare-agent"></select></div>
-    <figure class="chart-card analysis-card">
-      <div class="analysis-plot" id="compare-chart"></div>
-      <figcaption>Both series start at 100 before the first shared session. Drawdown uses closing values at the shared dates.</figcaption>
-      <div class="analysis-table-wrap" id="compare-table"></div>
-    </figure>
-  </section>
   <section class="analysis-block" id="sensitivity" data-reveal aria-labelledby="sensitivity-title">
     <header class="analysis-heading"><p class="kicker">Sensitivity analysis</p><h2 id="sensitivity-title">Outlier sensitivity</h2><p>How much of the profit comes from unusually large wins? The comparison excludes those wins and keeps all losses.</p></header>
     <div class="sensitivity-grid"><figure class="chart-card analysis-card"><div class="chart-head"><h3>Cumulative net P&amp;L</h3><span class="chart-unit">INR · net</span></div><div class="analysis-plot" id="sensitivity-chart"></div><figcaption><span class="analysis-legend"><i class="swatch full-line"></i>All sessions <i class="swatch adjusted-line"></i>Excluding flagged trades</span><span>Same timeline; only flagged trade P&amp;L is subtracted.</span></figcaption><p id="sensitivity-reading" class="chart-reading" aria-live="polite"></p></figure><aside class="result-summary sensitivity-summary"><p class="kicker">After exclusion</p><h3>Profit decomposition</h3><dl id="sensitivity-stats"></dl><p id="sensitivity-insight" class="analysis-insight"></p></aside></div>
@@ -85,5 +128,5 @@
   <section class="analysis-block" id="holding" data-reveal aria-labelledby="holding-title"><header class="analysis-heading"><p class="kicker">Trade behaviour</p><h2 id="holding-title">Holding periods</h2><p>Trade outcomes grouped by time in position.</p></header><div class="chart-card analysis-card"><dl class="mini-stats" id="holding-stats"></dl><div id="holding-table"></div><p id="holding-insight" class="section-note"></p><p class="section-note">Duration = recorded exit timestamp minus entry timestamp. Win rate = profitable closed trades after charges ÷ all trades in the group. Zero-net trades are not wins.</p></div></section>
   <section class="analysis-block" id="expiry" data-reveal hidden aria-labelledby="expiry-title"><header class="analysis-heading"><p class="kicker">Contract behaviour</p><h2 id="expiry-title">Time to expiry</h2><p>Trade outcomes grouped by calendar days to expiry at entry.</p></header><div class="chart-card analysis-card"><div id="expiry-content"></div><p class="section-note">Expiry must come from the recorded contract, not an inferred exchange calendar. Groups use calendar days at entry (IST); expiry day is 0 DTE. Missing or invalid values are excluded from this breakdown only.</p></div></section></div>
 </div></div></section></main>
-<footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trident</a><p>Independent research · Paper trading only</p></div></footer>
+<footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research · Paper trading only</p></div></footer>
 </body></html>
