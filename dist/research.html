@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="The reasoning behind Ceryn: the research question, design principles, how each model evolved, how results are validated, and what the record does and does not show.">
+  <meta name="theme-color" content="#f7f9fb">
+  <title>Research notes · Ceryn</title>
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=ceryn">
+  <link rel="stylesheet" href="styles.css?v=ceryn">
+  <link rel="stylesheet" href="design-system.css?v=controls-2">
+  <link rel="stylesheet" href="midnight.css?v=research-nav">
+  <link rel="stylesheet" href="art-direction.css">
+  <link rel="stylesheet" href="research-banner.css">
+  <link rel="stylesheet" href="publication.css?v=about-research">
+  <link rel="stylesheet" href="research.css?v=notes">
+  <link rel="stylesheet" href="notes.css?v=2">
+  <script type="module" src="notes-page.mjs?v=3"></script>
+  <script type="module" src="site.js?v=trades"></script>
+  <script type="module" src="interface.js?v=menus"></script>
+  <link rel="stylesheet" href="controls.css?v=controls-2">
+</head>
+<body class="notes-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="Ceryn home"><span class="mark" aria-hidden="true"></span>Ceryn</a>
+      <nav aria-label="Main">
+        <div class="mobile-dock">
+          <a class="nav-home" href="./">Home</a>
+          <a href="./#agents" class="nav-agents">Models</a>
+          <a class="nav-performance" href="performance.html" aria-label="Performance"><span class="nav-full">Performance</span><span class="nav-short" aria-hidden="true">Performance</span></a>
+          <a class="nav-research" href="research.html" aria-current="page">Research</a>
+          <a class="nav-methodology" href="execution.html">Methodology</a>
+        </div>
+        <a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="execution-hero research-banner" data-banner="research" aria-labelledby="notes-title"><div class="wrap research-banner-inner">
+      <div class="research-banner-copy"><p class="kicker">Research notes · Working paper</p><h1 id="notes-title">The work behind the numbers<span>.</span></h1><p class="hero-deck">What Ceryn is trying to learn, the principles every model is held to, how the models evolved, and what the evidence does — and does not — support. Strategy logic stays private; the reasoning and the tests are here.</p></div>
+      <div class="research-banner-meta"><p class="banner-meta-label">Figures computed from the published archive</p><p id="notes-asof">Loading the record…</p><a class="banner-action" href="#findings">Jump to findings <span aria-hidden="true">↘</span></a></div>
+    </div></section>
+
+    <section class="section notes-section"><div class="wrap">
+      <dl class="notes-glance" id="notes-glance" aria-label="Research at a glance" aria-busy="true">
+        <div><dt>Models built and tested</dt><dd>3</dd><span>Two families: Trident and Kestrel</span></div>
+        <div><dt>Backtest trades</dt><dd data-fill="backtestTrades">—</dd><span>Five years of NIFTY options, one window for every model</span></div>
+        <div><dt>Forward sessions</dt><dd data-fill="sessions">—</dd><span data-fill="window">Recorded order books, simulated fills</span></div>
+        <div><dt>Charges modeled</dt><dd data-fill="fees">—</dd><span data-fill="feeTrades">Fill-by-fill, deducted from every result</span></div>
+      </dl>
+
+      <nav class="notes-contents" aria-label="On this page">
+        <a href="#question"><b>01</b>Question</a><a href="#principles"><b>02</b>Principles</a><a href="#evolution"><b>03</b>Model evolution</a><a href="#validation"><b>04</b>Validation</a><a href="#findings"><b>05</b>Findings</a><a href="#next"><b>06</b>Open questions</a>
+      </nav>
+
+      <!-- 01 -->
+      <section class="notes-chapter" id="question" aria-labelledby="question-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">01</p><div><p class="kicker">The research question</p><h2 id="question-title">Can a systematic agent make reliable decisions when the market it learned from keeps changing?</h2></div></header>
+        <div class="notes-prose" data-reveal>
+          <p>Index options are a demanding test of decision-making. The payoff is non-linear, time decay works against every held position, and with weekly expiries the cost of being wrong arrives quickly. NIFTY and Bank NIFTY options are also among the most actively traded index options in the world, which makes execution something that can be measured against a real order book rather than assumed.</p>
+          <p>My academic work is on estimation in rapidly time-varying wireless channels and on reinforcement-learning agents that must adapt to radio conditions they were not trained on. Both are versions of one problem: a model built in one environment and used in another. Ceryn asks the same question of markets, and splits it into three parts.</p>
+        </div>
+        <div class="methods-grid notes-pillars" data-reveal>
+          <article class="model-card"><p class="notes-tag">Selection</p><h3>Which contract, not only which direction</h3><p>Two views on the index can be equally right and still earn very different results depending on strike, expiry and premium. Contract selection is treated as part of the decision, not an afterthought.</p></article>
+          <article class="model-card"><p class="notes-tag">Risk</p><h3>How much to risk, and when to stop</h3><p>Position size, holding time and exit rules decide whether a correct idea survives an adverse stretch. Each model is judged on drawdown and dispersion, not only on return.</p></article>
+          <article class="model-card"><p class="notes-tag">Execution</p><h3>What survives realistic fills and Indian charges</h3><p>Every result is measured after order-book fills, 50 ms latency and NSE charges. An edge that disappears after costs is not counted as an edge.</p></article>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="notes-chapter" id="principles" aria-labelledby="principles-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">02</p><div><p class="kicker">Design principles</p><h2 id="principles-title">What stays fixed, whichever model is running</h2></div></header>
+        <ol class="principles" data-reveal>
+          <li><h3>Payoff asymmetry over hit rate</h3><p>I do not optimize for win rate. A model that is right less than half the time can still compound if its average win is clearly larger than its average loss.</p><p class="principle-evidence" data-fill="asymmetry"></p></li>
+          <li><h3>Losses bounded at the position</h3><p>Trident positions are bought options, so the most a single position can lose is known when the order is sent. Risk is sized at entry rather than discovered later.</p><p class="principle-evidence" data-fill="bounded"></p></li>
+          <li><h3>Costs are part of the model</h3><p>Brokerage, STT, exchange charges, SEBI fees, stamp duty, GST and slippage are computed fill by fill. Turnover that does not pay for itself shows up immediately.</p><p class="principle-evidence" data-fill="costs"></p></li>
+          <li><h3>One test for every model</h3><p>Every version runs on the same five-year window, the same fill model and the same metrics. A newer model does not get an easier exam.</p><p class="principle-evidence" data-fill="sameTest"></p></li>
+        </ol>
+      </section>
+
+      <!-- 03 -->
+      <section class="notes-chapter" id="evolution" aria-labelledby="evolution-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">03</p><div><p class="kicker">Model evolution</p><h2 id="evolution-title">How the models changed, and what each change bought</h2><p class="notes-lede">Only observable behaviour is described here: the markets traded, the sizing range, how long positions are held, and the measured result. The rules that produce that behaviour stay private.</p></div></header>
+        <div class="evolution" id="evolution-cards" data-reveal>
+          <article class="evolution-card" data-model="trident-1">
+            <p class="notes-tag">Trident family · First prototype</p><h3>Trident 1</h3>
+            <p>The first fully automated agent, and the only one that has run on live market data since 7 September 2026. It trades both NIFTY and Bank NIFTY with a fixed size per position and holds for hours rather than minutes.</p>
+            <dl class="evolution-facts"></dl>
+            <p class="evolution-lesson"><strong>What the record taught</strong> <span data-fill="lesson"></span></p>
+          </article>
+          <article class="evolution-card" data-model="trident-2">
+            <p class="notes-tag">Trident family · Revision</p><h3>Trident 2</h3>
+            <p>A narrower, more selective revision: one underlying, position size that varies from trade to trade, and much shorter holding periods.</p>
+            <dl class="evolution-facts"></dl>
+            <p class="evolution-lesson"><strong>Why it counts as a new model</strong> <span data-fill="lesson"></span></p>
+          </article>
+          <article class="evolution-card" data-model="kestrel-1">
+            <p class="notes-tag">Kestrel family · First model</p><h3>Kestrel 1</h3>
+            <p>The first model of a second family, run on a larger ₹15 lakh account. Alongside directional positions it adds multi-leg positions with a different payoff profile.</p>
+            <dl class="evolution-facts"></dl>
+            <p class="evolution-lesson"><strong>Honest caveat</strong> <span data-fill="lesson"></span></p>
+          </article>
+        </div>
+        <figure class="chart-card notes-table-card" data-reveal>
+          <div class="chart-head"><h3>Side by side</h3><span class="chart-unit">Five-year backtest · forward record</span></div>
+          <div class="analysis-table-wrap" id="evolution-table"></div>
+          <figcaption class="section-note">Backtest: 27 May 2021 – 27 May 2026, daily closes after simulated charges. Max drawdown is the largest rupee decline from a closing peak, shown as a share of that peak. Average loss in the backtest is implied from total winning P&amp;L and net P&amp;L, so break-even trades count as losses.</figcaption>
+        </figure>
+      </section>
+
+      <!-- 04 -->
+      <section class="notes-chapter" id="validation" aria-labelledby="validation-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">04</p><div><p class="kicker">Validation</p><h2 id="validation-title">How I try not to fool myself</h2><p class="notes-lede">A backtest is easy to make beautiful. These are the rules that keep the published numbers honest, followed by the ways they could still mislead.</p></div></header>
+        <div class="validation-grid" data-reveal>
+          <section class="validation-col" aria-labelledby="discipline-title">
+            <h3 id="discipline-title">Discipline</h3>
+            <ul class="checklist">
+              <li><strong>One window, chosen once.</strong> 27 May 2021 to 27 May 2026, identical for all three models.</li>
+              <li><strong>Costs inside every number.</strong> Slippage against the decision-time quote and all exchange charges, computed per fill.</li>
+              <li><strong>Every session counts.</strong> Daily closes include days without trades, so idle days dilute Sharpe as they should.</li>
+              <li><strong>Separate forward balances.</strong> Nothing from the backtest carries into the tick record; each starts from fresh capital.</li>
+              <li><strong>Realistic fills.</strong> Orders walk up to 30 displayed levels of the recorded book after 50 ms, and can fill partially.</li>
+              <li><strong>Tail dependence is published.</strong> Every report shows results with unusually large wins removed.</li>
+              <li><strong>Checked exports.</strong> The exporters verify sessions, coverage and each daily close, and automated tests reconcile every period total.</li>
+            </ul>
+          </section>
+          <section class="validation-col caveats" aria-labelledby="limits-title">
+            <h3 id="limits-title">Known limitations</h3>
+            <ul class="checklist warn">
+              <li><strong>Selection on one window.</strong> Three models were developed in sequence against the same five years. The best of several backtests overstates its own edge, so I read t-statistics against a bar near 3 rather than the textbook 2.</li>
+              <li><strong>Replay is not live.</strong> Trident 1 has traded the forward period on live data. Trident 2 and Kestrel 1 replay the same recorded order books, which is only a true out-of-sample test to the extent each model was frozen before that data existed.</li>
+              <li><strong>Simulated fills.</strong> The fill model sees displayed depth but not hidden liquidity, queue position, or how other participants would react to these orders. Real fills could be worse.</li>
+              <li><strong>A short forward sample.</strong> <span data-fill="shortSample">A few months of sessions in one market regime.</span></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="notes-chapter" id="findings" aria-labelledby="findings-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">05</p><div><p class="kicker">Findings</p><h2 id="findings-title">What the record shows</h2><p class="notes-lede">Each figure below is recomputed from the published ledgers whenever they update.</p></div></header>
+
+        <article class="finding" data-reveal aria-labelledby="f1-title">
+          <div class="finding-copy"><p class="notes-tag">Finding 1</p><h3 id="f1-title">The typical trade is small; the result comes from the right tail</h3><p data-fill="f1"></p>
+            <div class="view-switch" id="dist-model" role="group" aria-label="Model for the payoff distribution"></div>
+          </div>
+          <figure class="chart-card analysis-card finding-figure">
+            <div class="chart-head"><h3>Net P&amp;L per trade, as a share of entry premium</h3><span class="chart-unit">Forward record · trades</span></div>
+            <div class="analysis-plot" id="dist-chart"></div>
+            <figcaption><span class="analysis-legend"><i class="swatch positive"></i>Net gain <i class="swatch negative"></i>Net loss</span><span id="dist-caption"></span></figcaption>
+            <p id="dist-reading" class="chart-reading" aria-live="polite"></p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="dist-table"></div></details>
+          </figure>
+        </article>
+
+        <article class="finding" data-reveal aria-labelledby="f2-title">
+          <div class="finding-copy"><p class="notes-tag">Finding 2</p><h3 id="f2-title">A handful of sessions carry the forward result</h3><p data-fill="f2"></p><p class="section-note">This is the expected signature of a positively skewed payoff — and the reason a short forward sample should not be extrapolated.</p></div>
+          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="concentration-table"></div></div>
+        </article>
+
+        <article class="finding" data-reveal aria-labelledby="f3-title">
+          <div class="finding-copy"><p class="notes-tag">Finding 3</p><h3 id="f3-title">Is it distinguishable from noise?</h3><p data-fill="f3"></p><p class="section-note">t ≈ annualized Sharpe × √(sessions ÷ 252). Daily P&amp;L is assumed independent, which overstates confidence if sessions are serially correlated.</p></div>
+          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="significance-table"></div></div>
+        </article>
+
+        <article class="finding" data-reveal aria-labelledby="f4-title">
+          <div class="finding-copy"><p class="notes-tag">Finding 4</p><h3 id="f4-title">Do forward trades behave like the backtest?</h3><p data-fill="f4"></p><p class="section-note">Agreement in trade-level behaviour matters more than agreement in return: it suggests the simulator and the model behave the same way on data the backtest never contained.</p></div>
+          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="consistency-table"></div></div>
+        </article>
+
+        <article class="finding" data-reveal aria-labelledby="f5-title">
+          <div class="finding-copy"><p class="notes-tag">Finding 5</p><h3 id="f5-title">Are the models actually different?</h3><p data-fill="f5"></p></div>
+          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="correlation-table"></div><p class="section-note">Pearson correlation of daily net P&amp;L as a share of each model's capital, on shared sessions. Shared trades match on entry time, underlying, strike and option type.</p></div>
+        </article>
+
+        <article class="finding" data-reveal aria-labelledby="f6-title">
+          <div class="finding-copy"><p class="notes-tag">Finding 6</p><h3 id="f6-title">Where the costs go</h3><p data-fill="f6"></p></div>
+          <div class="chart-card analysis-card"><div id="cost-bars" class="cost-bars"></div><p class="section-note">All three forward records combined; <span data-fill="itemised">the split uses trades with itemised charges</span>. Rates are listed on the <a href="execution.html">methodology page</a>.</p></div>
+        </article>
+      </section>
+
+      <!-- 06 -->
+      <section class="notes-chapter" id="next" aria-labelledby="next-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">06</p><div><p class="kicker">Open questions</p><h2 id="next-title">What I want to find out next</h2></div></header>
+        <div class="methods-grid notes-questions" data-reveal>
+          <article class="model-card"><h3>Capacity</h3><p>How much capital can each model take before its own orders move the book? The fill model already walks displayed depth, so slippage can be measured as size grows.</p></article>
+          <article class="model-card"><h3>Knowing when to step aside</h3><p>Can a model recognise that the regime it was built for has changed, and reduce exposure before the drawdown says so? This is the online-learning question from my channel-estimation work.</p></article>
+          <article class="model-card"><h3>The simulation gap</h3><p>How far are simulated fills from real ones? A small live allocation would measure the difference directly, rather than arguing about it.</p></article>
+          <article class="model-card"><h3>Generalisation across underlyings</h3><p>Trident 1 traded Bank NIFTY; later models trade NIFTY only. Does a model family transfer across indices, or does each market need its own?</p></article>
+        </div>
+        <aside class="notes-cta" data-reveal>
+          <div><p class="kicker">Discuss the research</p><h3>Interested in how any of this was tested?</h3><p>I am happy to walk through the evaluation pipeline, the cost model or the statistics in more depth.</p></div>
+          <div class="notes-cta-actions"><a class="button primary" href="https://www.linkedin.com/in/ansuksinharoy" target="_blank" rel="noopener noreferrer">Message me on LinkedIn <span aria-hidden="true">↗</span></a><a class="button" href="performance.html">See full performance</a></div>
+        </aside>
+        <p class="research-notice">Independent research · Simulated fills · Not investment advice. Past and simulated performance do not predict future results.</p>
+      </section>
+    </div></section>
+  </main>
+  <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research · Paper trading only</p></div></footer>
+</body>
+</html>
