@@ -112,3 +112,24 @@ export function sharedWindow(accounts) {
     return {start: first ? closes[first-1][1] : start, closes: closes.filter(([day]) => days.has(day))};
   });
 }
+
+// The backtests keep position sizes fixed as the balance grows, so profits are in effect
+// withdrawn. Each May-to-May year is therefore also measured against the original capital,
+// the way a fund that pays out its profits reports annual returns.
+export function fixedCapitalYears(account) {
+  const capital = account.start;
+  const years = periods(account, 'run').map(row => ({
+    label: row.label, net: row.net, ret: row.net / capital,
+    drawdown: row.drawdown, drawdownPct: row.drawdown / capital
+  }));
+  const n = years.length;
+  const average = years.reduce((sum, year) => sum + year.ret, 0) / n;
+  const product = years.reduce((p, year) => p * Math.max(0, 1 + year.ret), 1);
+  const s = periodStats(account);
+  return {
+    capital, years, average,
+    compounded: product ** (1 / n) - 1,
+    cagr: s.cagr,
+    drawdownPct: s.drawdown / capital
+  };
+}

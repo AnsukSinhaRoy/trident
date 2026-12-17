@@ -1,4 +1,4 @@
-import {periodStats, periods, percent, inr, sharedWindow, paperAccount} from './research.mjs';
+import {periodStats, periods, fixedCapitalYears, percent, inr, sharedWindow, paperAccount} from './research.mjs';
 import {calculatePerformance} from './metrics.mjs?v=session-net';
 import {performanceURL} from './portfolio.mjs?v=ceryn';
 import {plot} from './account-chart.mjs';
@@ -7,27 +7,38 @@ const date = day => new Date(day).toLocaleDateString('en-GB', {timeZone:'UTC', d
 const fixed = n => n == null ? '—' : n.toFixed(2);
 const terms = pairs => pairs.map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('');
 const signed = n => (n > 0 ? '+' : '') + percent(n, Math.abs(n) < 0.0005 ? 2 : 1);
-const annualLabels = ['Year', 'Return', 'Net P&L', 'Opening', 'Closing', 'Max drawdown', 'Sharpe', 'Sortino'];
+const lakh = n => '₹' + (n / 100000).toLocaleString('en-IN', {maximumFractionDigits: 1}) + ' lakh';
+const annualLabels = capital => ['Year', 'On balance', 'On ' + lakh(capital), 'Net P&L', 'Opening', 'Closing', 'Max drawdown', 'Sharpe', 'Sortino'];
+const bar = (n, scale) => `<span class="${n < 0 ? 'negative' : 'positive'}">${signed(n)}<i style="width:${100*Math.abs(n)/scale}%"></i></span>`;
 
 function annualTable(account, mode) {
   const rows = periods(account, mode);
-  const scale = Math.max(...rows.map(row => Math.abs(row.growth)), 0.001);
-  $('annual-basis').textContent = mode === 'run'
-    ? 'Each year starts on 27 May. The final year includes the closing balance on 27 May 2026.'
-    : 'January to December. The first and last years cover only the months in the backtest.';
+  const capital = account.start;
+  const yearly = fixedCapitalYears(account);
+  const labels = annualLabels(capital);
+  const scale = Math.max(...rows.flatMap(row => [Math.abs(row.growth), Math.abs(row.net / capital)]), 0.001);
+  $('annual-basis').textContent = (mode === 'run'
+    ? 'Each year starts on 27 May. The final year includes the closing balance on 27 May 2026. '
+    : 'January to December. The first and last years cover only the months in the backtest. ') +
+    `“On balance” divides each year's P&L by that year's opening balance. Position sizes do not grow with the balance, so “On ${lakh(capital)}” divides the same P&L by the original capital, as if profits were withdrawn each year.`;
   const body = rows.map((row, i) => {
     const partial = mode === 'calendar' && (i === 0 || i === rows.length - 1);
     const cells = [
-      `<span class="${row.growth < 0 ? 'negative' : 'positive'}">${signed(row.growth)}<i style="width:${100*Math.abs(row.growth)/scale}%"></i></span>`,
+      bar(row.growth, scale), bar(row.net / capital, scale),
       inr(row.net), inr(row.start), inr(row.end),
       `${inr(row.drawdown)} <small>${percent(row.drawdownPct)}</small>`, fixed(row.sharpe), fixed(row.sortino)
     ];
     return `<tr><th scope="row">${row.label}${partial ? ' <small>Partial</small>' : ''}</th>` +
-      cells.map((cell, j) => `<td data-label="${annualLabels[j+1]}">${cell}</td>`).join('') + '</tr>';
+      cells.map((cell, j) => `<td data-label="${labels[j+1]}">${cell}</td>`).join('') + '</tr>';
   });
+  const foot = mode === 'run' ? `<tfoot><tr><th scope="row">Five years</th>` +
+    `<td data-label="${labels[1]}">${signed(yearly.cagr)} <small>CAGR</small></td>` +
+    `<td data-label="${labels[2]}">${signed(yearly.average)} <small>Average</small></td>` +
+    `<td data-label="${labels[3]}">${inr(yearly.years.reduce((sum, year) => sum + year.net, 0))}</td>` +
+    `<td colspan="2"></td><td data-label="${labels[6]}">${percent(yearly.drawdownPct)} <small>of ${lakh(capital)}</small></td><td colspan="2"></td></tr></tfoot>` : '';
   $('annual-table').innerHTML = `<table aria-labelledby="annual-title"><thead><tr>${
-    annualLabels.map(label => `<th scope="col">${label}</th>`).join('')
-  }</tr></thead><tbody>${body.join('')}</tbody></table>`;
+    labels.map(label => `<th scope="col">${label}</th>`).join('')
+  }</tr></thead><tbody>${body.join('')}</tbody>${foot}</table>`;
 }
 
 function monthlyReturns(account) {
@@ -70,9 +81,13 @@ export function showAccount(account, agents, ticks, agent) {
   $('record-source').textContent = source + (ticks ? ' · Simulated fills after costs' : ' · Net of costs') +
     (account.rebased ? ' · Original daily P&L rebased to ₹5 lakh, with trade sizes unchanged.' : '') +
     (account.provisional?.length ? ` · Provisional data for ${account.provisional.map(date).join(', ')}` : '');
-  $('headlines').innerHTML = terms([
+  const yearly = ticks ? null : fixedCapitalYears(account);
+  $('headlines').innerHTML = terms(ticks ? [
     ['Starting capital', inr(s.start)], ['Closing balance', inr(s.end)], ['Net P&L', inr(s.net)],
-    ['Net return', signed(s.growth)], ticks ? ['Closed trades', account.trades] : ['CAGR', percent(s.cagr, 2)],
+    ['Net return', signed(s.growth)], ['Closed trades', account.trades], ['Max drawdown', inr(s.drawdown)]
+  ] : [
+    ['Starting capital', inr(s.start)], ['Net P&L', inr(s.net)], ['Net return', signed(s.growth)],
+    ['CAGR', percent(s.cagr, 2)], ['Average annual return', percent(yearly.average)],
     ['Max drawdown', inr(s.drawdown)]
   ]);
   const peers = agents.filter(v => ticks ? v.hasResults : v.backtest);
@@ -103,7 +118,7 @@ export function showAccount(account, agents, ticks, agent) {
     ['Simulated charges', inr(account.fees)]
   ]);
   $('risk-note').textContent = `${s.green} up days, ${s.red} down and ${s.flat} flat.` +
-    (s.trough ? ` The largest closing drawdown was ${inr(s.drawdown)} (${percent(s.drawdownPct)}) from ${date(s.drawdownPeak)} to ${date(s.trough)}.` : '') +
+    (s.trough ? ` The largest closing drawdown was ${inr(s.drawdown)} (${percent(s.drawdownPct)} of the peak${yearly ? `, ${percent(yearly.drawdownPct)} of starting capital` : ''}) from ${date(s.drawdownPeak)} to ${date(s.trough)}.` : '') +
     (ticks && !agent.tickReplay && agent.hasResults ? ' The paper trading overview also includes intraday marks.' : '');
 }
 

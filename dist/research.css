@@ -79,12 +79,13 @@
   #months b { position: static; clip-path: none; display: block; font-size: 11px; font-weight: 550; }
   .account-headlines { grid-template-columns: repeat(3,1fr); }
   #annual-table thead { position:absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  #annual-table :is(table,tbody) { display: block; }
-  #annual-table tbody tr { display:grid; grid-template-columns: repeat(4,1fr); gap: 15px; padding-block: 18px; border-top: 1px solid var(--line); }
-  #annual-table tbody :is(th,td) { padding: 0; border: none; text-align: left; font-size: 15px; }
+  #annual-table :is(table,tbody,tfoot) { display: block; }
+  #annual-table :is(tbody,tfoot) tr { display:grid; grid-template-columns: repeat(4,1fr); gap: 15px; padding-block: 18px; border-top: 1px solid var(--line); }
+  #annual-table :is(tbody,tfoot) :is(th,td) { padding: 0; border: none; text-align: left; font-size: 15px; }
   #annual-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
-  #annual-table tbody th { font-size: 18px; align-self: center; }
+  #annual-table :is(tbody,tfoot) th { font-size: 18px; align-self: center; }
   #annual-table small { display: block; font-size: 12px; }
+  #annual-table tfoot td:empty { display: none; }
 }
 @media (max-width: 680px) {
   #months > div { grid-template-columns: repeat(4,1fr); }
@@ -95,8 +96,8 @@
   .view-switch button { font-size: 12px; padding: 0 4px; }
   #curve text { font-size: 10px; }
   #curve-reading { display: grid; grid-template-columns: auto auto; gap: 5px; font-size: 12px; }
-  #annual-table tbody tr { grid-template-columns: repeat(2,1fr); gap: 12px; }
-  #annual-table tbody th { font-size: 21px; }
+  #annual-table :is(tbody,tfoot) tr { grid-template-columns: repeat(2,1fr); gap: 12px; }
+  #annual-table :is(tbody,tfoot) th { font-size: 21px; }
   #annual-table span { min-width: 80%; }
   #annual-table small { display: inline; }
 }

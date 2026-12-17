@@ -2,7 +2,7 @@
 import {readAgents} from './portfolio.mjs?v=ledger';
 import {calculatePerformance} from './metrics.mjs?v=session-net';
 import {withResearch} from './research.mjs';
-import {researchNotes} from './notes-metrics.mjs?v=2';
+import {researchNotes} from './notes-metrics.mjs?v=3';
 
 const root = document.getElementById('notes-teaser');
 const set = (name, text) => { const el = root?.querySelector(`[data-teaser="${name}"]`); if (el) el.textContent = text; };
