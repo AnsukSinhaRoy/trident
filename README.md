@@ -69,6 +69,10 @@ Run `python tools/export_research.py --help` for the required directory order. S
 
 Run `node --test tests/research.test.mjs tests/notes.test.mjs` to check the published figures, export format and research-note statistics. When replacing historical data, verify updated expectations against the source overview.
 
+### Returns on fixed capital
+
+In the backtests, position sizes do not grow with the balance, so profits are in effect withdrawn rather than reinvested. Alongside CAGR on the growing balance, the site therefore reports each May-to-May year's P&L divided by the original starting capital (₹5 lakh for Trident, ₹15 lakh for Kestrel) and the simple average of those five years, as a fund that pays out its profits would. Drawdown is also shown against starting capital so that both figures use the same denominator. `fixedCapitalYears` in `dist/research.mjs` computes these. A test checks that backtest daily P&L does not scale with the balance. If a future export compounds position sizes, that test fails, and the fixed-capital figures should be withdrawn.
+
 ## Research notes
 
 `research.html` is written to show the work behind the results without disclosing strategy logic. Its narrative describes only behaviour that is already visible in the public ledger (markets traded, sizing range, holding time) and measured outcomes. Every figure on the page, and the three figures in the homepage teaser, is recomputed from `portfolio.json` and `research.json` on load, so the notes stay current when the ledgers are refreshed. Review the narrative sentences when a new model is added or when the findings change direction.

@@ -1,6 +1,6 @@
 // Research-note statistics derived from the published archives only.
 // Inputs: agents after calculatePerformance() and withResearch(). No strategy logic lives here.
-import {periodStats} from './research.mjs';
+import {periodStats, fixedCapitalYears} from './research.mjs';
 import {entrySizes} from './portfolio.mjs';
 
 const sum = xs => xs.reduce((a, b) => a + b, 0);
@@ -62,6 +62,7 @@ function payoff(wins, losses) {
 function backtestNotes(backtest) {
   if (!backtest) return null;
   const s = periodStats(backtest);
+  const yearly = fixedCapitalYears(backtest);
   const sessions = backtest.closes.length;
   const years = (Date.parse(s.last) - Date.parse(s.first)) / (365.25 * 86400000);
   const losses = backtest.trades - backtest.wins;
@@ -71,6 +72,9 @@ function backtestNotes(backtest) {
   return {
     first: s.first, last: s.last, sessions, years,
     cagr: s.cagr, drawdownPct: s.drawdownPct, sharpe: s.sharpe,
+    // Sizes do not scale with the balance, so returns and drawdown are also read against starting capital.
+    capital: backtest.start, averageAnnual: yearly.average, drawdownCapital: yearly.drawdownPct,
+    years: yearly.years.map(({label, ret}) => ({label, ret})),
     tstat: s.sharpe === null ? null : s.sharpe * Math.sqrt((sessions - 1) / 252),
     trades: backtest.trades, tradesPerSession: backtest.trades / sessions,
     winRate: backtest.trades ? backtest.wins / backtest.trades : null,

@@ -2,7 +2,7 @@
 import {readAgents} from './portfolio.mjs?v=ledger';
 import {calculatePerformance} from './metrics.mjs?v=session-net';
 import {withResearch} from './research.mjs';
-import {researchNotes} from './notes-metrics.mjs?v=2';
+import {researchNotes} from './notes-metrics.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const cash = new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR', maximumFractionDigits: 0});
@@ -70,15 +70,15 @@ function render(notes) {
       ['Markets', f ? f.markets.map(marketLabel).join(' · ') : '—'],
       ['Position size', f ? sizeLabel(f.lots) : '—'],
       ['Median hold', f ? minutes(f.medianHold) : '—'],
-      ['Backtest CAGR', b ? pct(b.cagr) : '—'],
-      ['Max drawdown', b ? pct(b.drawdownPct) : '—'],
+      ['Avg. annual return', b ? pct(b.averageAnnual) : '—'],
+      ['Worst drawdown', b ? pct(b.drawdownCapital) + ' of capital' : '—'],
       ['Backtest Sharpe', b ? num(b.sharpe) : '—']
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
   const pair = (a, b) => pairs.find(p => (p.a === a && p.b === b) || (p.a === b && p.b === a));
-  if (t1?.backtest) fill('lesson', `A five-year Sharpe of ${num(t1.backtest.sharpe)} (t ≈ ${num(t1.backtest.tstat, 1)}), a ${pct(-t1.backtest.drawdownPct)} drawdown, and charges that consumed ${pct(t1.backtest.chargeShare, 0)} of pre-cost profit. Positive, but not distinguishable from noise — the case for a revision.`, document.querySelector('[data-model="trident-1"]'));
+  if (t1?.backtest) fill('lesson', `A five-year Sharpe of ${num(t1.backtest.sharpe)} (t ≈ ${num(t1.backtest.tstat, 1)}), a drawdown of ${pct(-t1.backtest.drawdownCapital, 0)} of starting capital, and charges that consumed ${pct(t1.backtest.chargeShare, 0)} of pre-cost profit. Positive, but not distinguishable from noise — the case for a revision.`, document.querySelector('[data-model="trident-1"]'));
   const p12 = pair('trident-1', 'trident-2');
-  if (t1?.backtest && t2?.backtest && p12) fill('lesson', `Over the same ${p12.days} forward sessions its daily P&amp;L correlates only ${num(p12.rho)} with Trident 1, so the revision changed behaviour rather than re-tuning parameters. Backtest Sharpe rose from ${num(t1.backtest.sharpe)} to ${num(t2.backtest.sharpe)} and the drawdown fell from ${pct(-t1.backtest.drawdownPct)} to ${pct(-t2.backtest.drawdownPct)}.`, document.querySelector('[data-model="trident-2"]'));
+  if (t1?.backtest && t2?.backtest && p12) fill('lesson', `Over the same ${p12.days} forward sessions its daily P&amp;L correlates only ${num(p12.rho)} with Trident 1, so the revision changed behaviour rather than re-tuning parameters. Backtest Sharpe rose from ${num(t1.backtest.sharpe)} to ${num(t2.backtest.sharpe)}, and ${t2.backtest.years.filter(y => y.ret > 0).length} of its ${t2.backtest.years.length} backtest years were profitable on the original capital, against ${t1.backtest.years.filter(y => y.ret > 0).length} of ${t1.backtest.years.length} for Trident 1.`, document.querySelector('[data-model="trident-2"]'));
   const p2k = pair('trident-2', 'kestrel-1');
   if (p2k) {
     const kTrades = p2k.a === 'kestrel-1' ? p2k.aTrades : p2k.bTrades;
@@ -88,8 +88,11 @@ function render(notes) {
   const row = (label, f) => [label, ...models.map(f)];
   $('evolution-table').innerHTML = table(['', ...cols], [
     {group: 'Five-year backtest'},
-    row('CAGR', m => m.backtest ? pct(m.backtest.cagr) : '—'),
-    row('Max drawdown', m => m.backtest ? span(-1, pct(m.backtest.drawdownPct)) : '—'),
+    row('Average annual return on starting capital', m => m.backtest ? pct(m.backtest.averageAnnual) : '—'),
+    row('Worst year on starting capital', m => m.backtest ? span(Math.min(...m.backtest.years.map(y => y.ret)), pct(Math.min(...m.backtest.years.map(y => y.ret)))) : '—'),
+    row('Max drawdown ÷ starting capital', m => m.backtest ? span(-1, pct(m.backtest.drawdownCapital)) : '—'),
+    row('CAGR on the growing balance', m => m.backtest ? pct(m.backtest.cagr) : '—'),
+    row('Max drawdown ÷ peak balance', m => m.backtest ? span(-1, pct(m.backtest.drawdownPct)) : '—'),
     row('Sharpe', m => m.backtest ? num(m.backtest.sharpe) : '—'),
     row('Trades', m => m.backtest ? count.format(m.backtest.trades) : '—'),
     row('Win rate', m => m.backtest ? pct(m.backtest.winRate) : '—'),

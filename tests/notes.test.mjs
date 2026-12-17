@@ -53,3 +53,32 @@ test('forward notes reconcile with the ledger totals', () => {
   }
   assert.ok(Math.abs(notes.totals.fees - agents.reduce((s, a) => s + a.fees, 0)) < 0.01);
 });
+
+test('fixed-capital years reconcile with the five-year backtest', async () => {
+  const {fixedCapitalYears, periodStats} = await import('../dist/research.mjs');
+  for (const {id, backtest} of research) {
+    const f = fixedCapitalYears(backtest);
+    assert.equal(f.years.length, 5, id);
+    const net = f.years.reduce((s, y) => s + y.net, 0);
+    assert.ok(Math.abs(net - periodStats(backtest).net) < 0.01, id);
+    assert.ok(Math.abs(f.average - net / backtest.start / 5) < 1e-12, id);
+    assert.ok(f.average >= f.compounded, id);
+  }
+  const t2 = fixedCapitalYears(research.find(r => r.id === 'trident-2').backtest);
+  assert.equal((100 * t2.average).toFixed(1), '173.6');
+  assert.equal((100 * t2.drawdownPct).toFixed(1), '-66.5');
+});
+
+// The fixed-capital view assumes position sizes do not grow with the balance.
+// If a future export compounds, daily P&L would scale with equity and this check fails.
+test('backtest daily P&L does not scale with the balance', () => {
+  for (const {id, backtest} of research) {
+    const {start, closes} = backtest;
+    const half = Math.floor(closes.length / 2);
+    const moves = closes.map(([, v], i) => Math.abs(v - (i ? closes[i - 1][1] : start)));
+    const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+    const growth = mean(closes.slice(half).map(c => c[1])) / mean(closes.slice(0, half).map(c => c[1]));
+    const pnl = mean(moves.slice(half)) / mean(moves.slice(0, half));
+    assert.ok(pnl < Math.max(1.5, growth * 0.75), `${id}: P&L ratio ${pnl.toFixed(2)}, balance ratio ${growth.toFixed(2)}`);
+  }
+});

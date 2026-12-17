@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
   <link rel="stylesheet" href="publication.css?v=about-research">
-  <link rel="stylesheet" href="research.css?v=notes">
-  <script type="module" src="analysis-page.mjs?v=trades"></script>
+  <link rel="stylesheet" href="research.css?v=fixed-capital">
+  <script type="module" src="analysis-page.mjs?v=fixed-capital"></script>
   <script type="module" src="site.js?v=trades"></script>
   <script type="module" src="interface.js?v=menus"></script>
   <link rel="stylesheet" href="controls.css?v=controls-2">
@@ -90,6 +90,7 @@
       <p id="risk-note"></p>
       <details class="analysis-details"><summary>How the figures are calculated</summary>
         <p>Net return measures the change from the opening balance. CAGR annualizes that change over the full backtest using 365.25 days per year. Each period starts with the previous close.</p>
+        <p>In the backtests, position sizes do not grow with the balance, so profits are in effect withdrawn rather than reinvested. Average annual return therefore divides each May-to-May year's P&amp;L by the original starting capital and averages the five years. It is a simple average, not a compounded rate, which is why it is higher than CAGR. Drawdown on the same basis is the largest rupee drop divided by starting capital.</p>
         <p>Maximum drawdown is the largest rupee drop from a running peak at the daily close. The percentage uses the same peak. An earlier, smaller rupee drop can have a larger percentage.</p>
         <p>Sharpe and Sortino use daily returns above a 3.75% annual risk-free rate and 252 trading days per year. Sharpe uses sample standard deviation. Sortino uses the root mean square of shortfalls across all days. A change of ₹0.50 or less counts as flat.</p>
       </details>

@@ -1,6 +1,6 @@
 import {icon} from './menus.mjs';
 import {withResearch, paperAccount} from './research.mjs';
-import {showAccount, showFamily} from './account-view.mjs';
+import {showAccount, showFamily} from './account-view.mjs?v=fixed-capital';
 import {calculatePerformance} from './metrics.mjs?v=session-net';
 import {researchMetrics} from './research-metrics.mjs';
 import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker} from './portfolio.mjs?v=ceryn';
