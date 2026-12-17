@@ -163,3 +163,25 @@
   #ledger-cost div:first-child { text-align: left; }
   #ledger-cost dd { font-size: clamp(13px,4.1vw,16px); }
 }
+
+/* About: what was built, and how the research background carries over. */
+.creator-built, .creator-bridge { margin-top: 34px; padding-top: 24px; border-top: 1px solid var(--line); }
+.about-story .creator-built h2, .about-story .creator-bridge h2 { font-size: clamp(1.45rem, 2.4vw, 2.1rem); }
+.built-list { list-style: none; counter-reset: built; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 0; padding: 0; max-width: 980px; }
+.built-list li { counter-increment: built; display: grid; gap: 5px; padding: 18px 18px 18px 54px; position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
+.built-list li::before { content: counter(built, decimal-leading-zero); position: absolute; left: 18px; top: 19px; font-size: 12px; font-weight: 700; color: var(--bronze); font-variant-numeric: tabular-nums; }
+.built-list strong { font-size: 16px; color: var(--ink); }
+.built-list span { font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.bridge-list { display: grid; gap: 0; margin: 18px 0 0; max-width: 980px; border-top: 1px solid var(--line); }
+.bridge-list > div { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(0, 5fr); gap: 8px 24px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.bridge-list dt { font-weight: 650; color: var(--ink); font-size: 15px; }
+.bridge-list dt::after { content: ' →'; color: var(--bronze); }
+.bridge-list dd { margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.skill-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 16px; padding: 0; }
+.skill-chips li { padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--ivory); font-size: 13px; font-weight: 560; color: var(--ink); }
+.about-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
+.about-actions .linkedin-link { margin-top: 0; }
+@media (max-width: 760px) {
+  .built-list { grid-template-columns: 1fr; }
+  .bridge-list > div { grid-template-columns: 1fr; }
+}

@@ -19,13 +19,14 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=ceryn">
   <link rel="stylesheet" href="styles.css?v=ceryn">
   <link rel="stylesheet" href="design-system.css?v=controls-2">
-  <link rel="stylesheet" href="midnight.css?v=controls-2">
+  <link rel="stylesheet" href="midnight.css?v=research-nav">
   <link rel="stylesheet" href="art-direction.css?v=hero-signal-flow">
-  <link rel="stylesheet" href="publication.css?v=controls-2">
-  <link rel="stylesheet" href="research.css?v=controls-2">
+  <link rel="stylesheet" href="publication.css?v=about-research">
+  <link rel="stylesheet" href="research.css?v=notes">
   <script type="module" src="site.js?v=trades"></script>
   <script type="module" src="interface.js?v=menus"></script>
   <script type="module" src="observatory.js?v=hero-signal-flow"></script>
+  <script type="module" src="notes-teaser.mjs?v=2"></script>
   <link rel="stylesheet" href="controls.css?v=controls-2">
 </head>
 <body class="observatory-home">
@@ -38,6 +39,7 @@
           <a class="nav-home" href="./" aria-current="page">Home</a>
           <a href="#agents" class="nav-agents">Models</a>
           <a class="nav-performance" href="performance.html" aria-label="Performance"><span class="nav-full">Performance</span><span class="nav-short" aria-hidden="true">Performance</span></a>
+          <a class="nav-research" href="research.html">Research</a>
           <a class="nav-methodology" href="execution.html">Methodology</a>
         </div>
         <a class="nav-outlined" href="about.html" aria-label="About the creator"><span class="nav-full">About the creator</span><span class="nav-short" aria-hidden="true">Creator</span></a>
@@ -138,8 +140,21 @@
         </dialog>
       </div>
     </section>
+    <section class="section notes-teaser" id="research" aria-labelledby="teaser-title">
+      <div class="wrap">
+        <header class="section-heading split" data-reveal>
+          <div><p class="kicker">Research notes</p><h2 id="teaser-title">The work behind the numbers</h2></div>
+          <div class="teaser-intro"><p>Why each model was built the way it was, how every result is validated, and where the evidence is still thin. The strategy logic stays private; the reasoning does not.</p><a class="button primary" href="research.html">Read the research notes <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
+        </header>
+        <div class="teaser-grid" id="notes-teaser" data-reveal>
+          <a class="teaser-card" href="research.html#principles"><span class="teaser-label">Payoff over hit rate</span><strong data-teaser="payoff">—</strong><span data-teaser="payoffText">Average win against average loss in the forward record.</span></a>
+          <a class="teaser-card" href="research.html#evolution"><span class="teaser-label">One test for every model</span><strong data-teaser="trades">—</strong><span>Backtest trades across three models on the same five-year window, after slippage and charges.</span></a>
+          <a class="teaser-card" href="research.html#findings"><span class="teaser-label">Measured, not assumed</span><strong data-teaser="tstat">—</strong><span data-teaser="tstatText">Five-year t-statistic, read against the stricter bar used when several strategies have been tried.</span></a>
+        </div>
+      </div>
+    </section>
     <div class="wrap">
-        <div class="creator-strip" data-reveal><div><p class="kicker">Creator</p><h3>Ansuk Sinha Roy</h3><p>Research Fellow · Indian Institute of Technology Kharagpur.</p></div><a class="text-link" href="about.html">About the creator</a></div>
+        <div class="creator-strip" data-reveal><div><p class="kicker">Creator</p><h3>Ansuk Sinha Roy</h3><p>Research Fellow · Indian Institute of Technology Kharagpur. Signal processing and reinforcement-learning research, applied to decisions in options markets.</p></div><a class="text-link" href="about.html">About the creator</a></div>
     </div>
   </main>
   <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research · Paper trading only</p></div></footer>

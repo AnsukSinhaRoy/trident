@@ -13,6 +13,7 @@ This repository contains the public research observatory for Ceryn. It is intend
 - **Performance** includes interactive closing balances, drawdowns, closing NAV comparisons in rupees, annual growth, monthly returns and risk statistics.
 - **Execution** describes simulation assumptions and transaction costs. All three tick reports include daily P&L, sensitivity analysis and the interactive ledger.
 - **Models** groups versions by family and links separately to one-minute backtests and later tick simulations.
+- **Research notes** explains the research question, the design principles every model is held to, how the models evolved, how results are validated and their known limitations, and six findings recomputed from the published archives: payoff distribution, session concentration, t-statistics, backtest-to-forward consistency, correlation between models and the split of charges.
 
 Trident 2 opens by default. The two Trident agents start at ₹5 lakh and Kestrel 1 at ₹15 lakh in each window. Trident 1’s original ₹10 lakh historical run is rebased to ₹5 lakh by retaining every daily rupee change and recalculating all balance-based statistics. No trades were resized or rerun. The five-year report uses daily closing equity after costs, including flat sessions. Each run year starts on 27 May and the last year includes 27 May 2026. Calendar years are also available. The maximum drawdown percentage corresponds to the largest rupee decline from a closing peak. The paper trading overview additionally includes intraday marks.
 
@@ -42,12 +43,14 @@ trident/
 │   ├── index.html             # Overview and agent directory
 │   ├── performance.html       # Empirical performance analysis
 │   ├── execution.html         # Execution methodology and trade ledger
+│   ├── research.html          # Research notes: reasoning, validation and findings
 │   ├── about.html             # Research motivation and creator
 │   ├── data/portfolio.json    # Published tick ledgers for all models
 │   ├── data/research.json     # Five-year backtest summaries and daily closes
 │   ├── research.mjs           # Daily and periodic account statistics
 │   ├── metrics.mjs            # Core performance calculations
 │   ├── research-metrics.mjs   # Additional empirical analysis
+│   ├── notes-metrics.mjs      # Statistics behind the research notes
 │   └── ...                    # Interface, charts and visualization
 ├── preview.py
 ├── Preview Trident.cmd
@@ -64,7 +67,11 @@ Use `performance.html?agent=trident-2&compare=family` for a side-by-side compari
 
 Run `python tools/export_research.py --help` for the required directory order. Supply the three completed one-minute run directories. The exporter checks capital, dates, status and closing balances, then writes only agent identities, daily account closes and summary figures to `dist/data/research.json`. Store all source directories outside this repository. Routine ledger updates do not require this export.
 
-Run `node --test tests/research.test.mjs` to check the published figures and export format. When replacing historical data, verify updated expectations against the source overview.
+Run `node --test tests/research.test.mjs tests/notes.test.mjs` to check the published figures, export format and research-note statistics. When replacing historical data, verify updated expectations against the source overview.
+
+## Research notes
+
+`research.html` is written to show the work behind the results without disclosing strategy logic. Its narrative describes only behaviour that is already visible in the public ledger (markets traded, sizing range, holding time) and measured outcomes. Every figure on the page, and the three figures in the homepage teaser, is recomputed from `portfolio.json` and `research.json` on load, so the notes stay current when the ledgers are refreshed. Review the narrative sentences when a new model is added or when the findings change direction.
 
 ## Research scope
 
