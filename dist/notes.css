@@ -1,6 +1,5 @@
 /* Research notes: long-form editorial layout on the shared paper palette. */
 .notes-section { padding-top: clamp(26px, 3vw, 44px); }
-.notes-page .wrap { max-width: 1320px; }
 
 /* At a glance */
 .notes-glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
