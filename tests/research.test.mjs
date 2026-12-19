@@ -48,27 +48,27 @@ test('all tick accounts reconcile through the same session and keep their capita
   assert.equal(selectAgent(ledger, null).key, 'trident-2');
   const accounts = [];
   for (const [key, capital, count, previous, close, latestCount, net] of [
-    ['trident-1', 500000, 161, 1053333.54, 1073867, 4, 20533.46],
-    ['trident-2', 500000, 123, 1139468.34, 1130055.75, 1, -9412.59],
-    ['kestrel-1', 1500000, 149, 2047208.39, 2034245.22, 2, -12963.17]
+    ['trident-1', 500000, 162, 1079499.57, 1079499.57, 0, 0],
+    ['trident-2', 500000, 127, 1128655.34, 1116056.35, 3, -12598.99],
+    ['kestrel-1', 1500000, 153, 2032844.81, 2020245.82, 3, -12598.99]
   ]) {
     const profile = calculatePerformance(selectAgent(ledger, key));
     const account = paperAccount(profile);
     accounts.push(account);
     assert.equal(account.start, capital);
     assert.equal(account.trades, count);
-    assert.equal(account.closes.length, 69);
+    assert.equal(account.closes.length, 71);
     assert.equal(account.closes[0][0], '2026-09-07');
     assert.deepEqual(account.closes.slice(-2).map(([day, v]) => [day, +v.toFixed(2)]),
-      [['2026-12-15', previous], ['2026-12-16', close]]);
+      [['2026-12-17', previous], ['2026-12-18', close]]);
     const session = latestSession(profile);
     assert.equal(session.trades.length, latestCount);
     assert.equal(session.net, net);
     assert.equal(session.trades.reduce((total,t) => total + Math.round(t.net*100), 0), Math.round(net*100));
     assert.ok(session.trades.every((t,i) => !i || t.exit <= session.trades[i-1].exit));
-    assert.equal(ledgerURL(profile, session.day), 'execution.html?agent=' + key + '&day=2026-12-16#ledger');
+    assert.equal(ledgerURL(profile, session.day), 'execution.html?agent=' + key + '&day=2026-12-18#ledger');
   }
-  assert.equal(sharedWindow(accounts)[0].closes.length, 69);
+  assert.equal(sharedWindow(accounts)[0].closes.length, 71);
 });
 
 test('the public ledger exposes fills without engine names or decision logic', () => {
@@ -85,8 +85,8 @@ test('the public ledger exposes fills without engine names or decision logic', (
       assert.equal([...new Set(t.fills.map(f => f.optionType))].sort().join(' + '), t.optionType);
     }
   }
-  const kestrel = latestSession(calculatePerformance(selectAgent(ledger, 'kestrel-1')));
-  assert.equal(kestrel.trades.find(t => t.optionType === 'CE + PE').fills.length, 4);
+  const kestrel = selectAgent(ledger, 'kestrel-1');
+  assert.equal(kestrel.trades.find(t => t.day === '2026-12-16' && t.optionType === 'CE + PE').fills.length, 4);
 });
 
 test('public export contains only account aggregates and ordered daily closing values', () => {
@@ -137,7 +137,7 @@ test('comparison curves preserve rupee balances across different capital bases',
 test('ledger totals follow filters and paired entry sizes stay separate', () => {
   const models = readAgents(data('portfolio'));
   const kestrel = calculatePerformance(selectAgent(models, 'kestrel-1'));
-  const {trades} = latestSession(kestrel);
+  const trades = kestrel.trades.filter(t => t.day === '2026-12-16');
   assert.deepEqual(ledgerTotals(trades), {net:-12963.17, charges:450.67});
   assert.deepEqual(ledgerTotals(trades.filter(t => t.strike === 25950)), {net:-9412.59, charges:189.09});
   assert.deepEqual(ledgerTotals([]), {net:0, charges:0});
