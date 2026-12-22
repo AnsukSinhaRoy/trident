@@ -1,8 +1,9 @@
 // Research notes: fills narrative slots with figures recomputed from the published archives.
-import {readAgents} from './portfolio.mjs?v=ledger';
-import {calculatePerformance} from './metrics.mjs?v=session-net';
+import {readAgents} from './portfolio.mjs?v=redacted';
+import {calculatePerformance} from './metrics.mjs?v=redacted';
 import {withResearch} from './research.mjs';
-import {researchNotes} from './notes-metrics.mjs?v=3';
+import {researchNotes} from './notes-metrics.mjs?v=5';
+import {intervalChart, lineChart} from './notes-charts.mjs';
 
 const $ = id => document.getElementById(id);
 const cash = new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR', maximumFractionDigits: 0});
@@ -11,10 +12,10 @@ const dated = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', 
 const dayMonth = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'});
 const money = n => n == null ? '—' : cash.format(n).replace('-', '−');
 const pct = (n, d = 1) => n == null ? '—' : `${n < 0 ? '−' : ''}${Math.abs(n * 100).toFixed(d)}%`;
-const signedPct = (n, d = 0) => n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n * 100).toFixed(d)}%`;
 const num = (n, d = 2) => n == null ? '—' : (n < 0 ? '−' : '') + Math.abs(n).toFixed(d);
 const times = n => n == null ? '—' : `${n.toFixed(2)}×`;
-const minutes = n => n == null ? '—' : n < 60 ? `${Math.round(n)} min` : `${Math.floor(n / 60)} h ${String(Math.round(n % 60)).padStart(2, '0')} min`;
+const signedTimes = (n, d = 1) => n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(d)}×`;
+const list = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
 const tone = n => n > 0 ? 'gain' : n < 0 ? 'loss' : '';
 const span = (n, text) => `<span class="${tone(n)}">${text}</span>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -28,7 +29,6 @@ const fill = (name, html, root = document) => {
   for (const el of root.querySelectorAll(`[data-fill="${name}"]`)) el.innerHTML = html;
 };
 const marketLabel = m => m === 'BANKNIFTY' ? 'Bank NIFTY' : m;
-const sizeLabel = lots => !lots ? '—' : lots[0] === lots[1] ? `Fixed · ${lots[0]} lots` : `${lots[0]}–${lots[1]} lots`;
 
 function table(head, rows, caption) {
   return `<table class="analysis-table notes-table">${caption ? `<caption class="sr-only">${esc(caption)}</caption>` : ''}
@@ -57,7 +57,7 @@ function render(notes) {
   // Principles
   fill('asymmetry', `<b>Evidence</b> Forward win rates of ${range(live.map(m => m.forward.winRate), v => pct(v, 0))}, with average wins ${range(live.map(m => m.forward.payoff), v => v.toFixed(1) + '×')} the size of average losses.`);
   const tridentWorst = Math.min(...live.filter(m => m.family === 'Trident').map(m => m.forward.distribution.worst ?? 0));
-  fill('bounded', `<b>Evidence</b> The worst Trident trade in the forward record lost ${pct(-tridentWorst, 0)} of its entry premium.`);
+  fill('bounded', `<b>Evidence</b> The worst Trident trade in the forward record cost ${times(-tridentWorst)} its model’s average loss.`);
   if (t1?.backtest && t2?.backtest) fill('costs', `<b>Evidence</b> Over five years, charges consumed ${pct(t1.backtest.chargeShare, 0)} of Trident 1's pre-cost profit, against ${pct(t2.backtest.chargeShare, 0)} for Trident 2.`);
   fill('sameTest', `<b>Evidence</b> ${count.format(totals.backtestTrades)} backtest trades across ${tests.length} models, each over the same ${count.format(tests[0]?.backtest.sessions ?? 0)} sessions.`);
 
@@ -68,8 +68,8 @@ function render(notes) {
     const f = m.forward, b = m.backtest;
     card.querySelector('.evolution-facts').innerHTML = [
       ['Markets', f ? f.markets.map(marketLabel).join(' · ') : '—'],
-      ['Position size', f ? sizeLabel(f.lots) : '—'],
-      ['Median hold', f ? minutes(f.medianHold) : '—'],
+      ['Profitable years', b ? `${b.years.filter(y => y.ret > 0).length} of ${b.years.length}` : '—'],
+      ['Backtest t', b ? num(b.tstat, 1) : '—'],
       ['Avg. annual return', b ? pct(b.averageAnnual) : '—'],
       ['Worst drawdown', b ? pct(b.drawdownCapital) + ' of capital' : '—'],
       ['Backtest Sharpe', b ? num(b.sharpe) : '—']
@@ -78,7 +78,7 @@ function render(notes) {
   const pair = (a, b) => pairs.find(p => (p.a === a && p.b === b) || (p.a === b && p.b === a));
   if (t1?.backtest) fill('lesson', `A five-year Sharpe of ${num(t1.backtest.sharpe)} (t ≈ ${num(t1.backtest.tstat, 1)}), a drawdown of ${pct(-t1.backtest.drawdownCapital, 0)} of starting capital, and charges that consumed ${pct(t1.backtest.chargeShare, 0)} of pre-cost profit. Positive, but not distinguishable from noise — the case for a revision.`, document.querySelector('[data-model="trident-1"]'));
   const p12 = pair('trident-1', 'trident-2');
-  if (t1?.backtest && t2?.backtest && p12) fill('lesson', `Over the same ${p12.days} forward sessions its daily P&amp;L correlates only ${num(p12.rho)} with Trident 1, so the revision changed behaviour rather than re-tuning parameters. Backtest Sharpe rose from ${num(t1.backtest.sharpe)} to ${num(t2.backtest.sharpe)}, and ${t2.backtest.years.filter(y => y.ret > 0).length} of its ${t2.backtest.years.length} backtest years were profitable on the original capital, against ${t1.backtest.years.filter(y => y.ret > 0).length} of ${t1.backtest.years.length} for Trident 1.`, document.querySelector('[data-model="trident-2"]'));
+  if (t1?.backtest && t2?.backtest && p12) fill('lesson', `Over the same ${p12.days} forward sessions its daily P&amp;L correlates ${num(p12.rho)} with Trident 1, and ${num(p12.backtestRho)} over the five-year backtest: related, but far from the same model re-tuned. Backtest Sharpe rose from ${num(t1.backtest.sharpe)} to ${num(t2.backtest.sharpe)}, and ${t2.backtest.years.filter(y => y.ret > 0).length} of its ${t2.backtest.years.length} backtest years were profitable on the original capital, against ${t1.backtest.years.filter(y => y.ret > 0).length} of ${t1.backtest.years.length} for Trident 1.`, document.querySelector('[data-model="trident-2"]'));
   const p2k = pair('trident-2', 'kestrel-1');
   if (p2k) {
     const kTrades = p2k.a === 'kestrel-1' ? p2k.aTrades : p2k.bTrades;
@@ -103,8 +103,6 @@ function render(notes) {
     row('Trades', m => m.forward ? count.format(m.forward.trades) : '—'),
     row('Win rate', m => m.forward ? pct(m.forward.winRate) : '—'),
     row('Average win ÷ average loss', m => m.forward ? times(m.forward.payoff) : '—'),
-    row('Median holding time', m => m.forward ? minutes(m.forward.medianHold) : '—'),
-    row('Position size', m => m.forward ? sizeLabel(m.forward.lots) : '—'),
     row('Markets', m => m.forward ? m.forward.markets.map(marketLabel).join(', ') : '—')
   ], 'Backtest and forward metrics by model');
 
@@ -115,7 +113,7 @@ function render(notes) {
   // Finding 1: payoff distribution
   const medians = live.map(m => m.forward.distribution.median);
   const bests = live.map(m => m.forward.distribution.best);
-  fill('f1', `The median trade nets between ${signedPct(Math.min(...medians), 1)} and ${signedPct(Math.max(...medians), 1)} of its entry premium — roughly break-even. Losses cluster in a narrow band, while the best trades return up to ${signedPct(Math.max(...bests))}. The result is earned by a minority of trades on the right of this chart.`);
+  fill('f1', `Measured against each model’s average loss, the median trade nets between ${signedTimes(Math.min(...medians))} and ${signedTimes(Math.max(...medians))}, which is roughly break-even. The largest loss is ${times(-Math.min(...live.map(m => m.forward.distribution.worst)))} the average; the largest win is ${times(Math.max(...bests))}. The result is earned by a minority of trades on the right of this chart.`);
   setupDistribution(live);
 
   // Finding 2: concentration
@@ -129,34 +127,146 @@ function render(notes) {
   const needed = m => m.forward?.sharpe > 0 ? Math.max(0, Math.ceil(252 * (2 / m.forward.sharpe) ** 2) - m.forward.sessions) : null;
   const strong = tests.filter(m => m.backtest.tstat >= 3).map(m => m.name);
   const weak = tests.filter(m => m.backtest.tstat < 2).map(m => `${m.name} (t ≈ ${num(m.backtest.tstat, 1)})`);
-  fill('f3', `Over five years, ${strong.length ? `${strong.join(' and ')} clear${strong.length === 1 ? 's' : ''} t ≈ 3, the stricter bar Harvey, Liu and Zhu (2016) propose when many strategies have been tried` : 'no model clears t ≈ 3'}${weak.length ? `; ${weak.join(', ')} does not` : ''}. The forward record is still too short to stand on its own: at current Sharpe ratios the models need roughly ${range(live.map(needed), v => String(v))} more sessions to reach t = 2.`);
-  $('significance-table').innerHTML = table(['Model', 'Backtest Sharpe', 'Backtest t', 'Forward Sharpe', 'Forward t', 'Sessions to t = 2'],
-    models.map(m => [esc(m.name), num(m.backtest?.sharpe), num(m.backtest?.tstat, 1), num(m.forward?.sharpe), num(m.forward?.tstat, 1), needed(m) == null ? '—' : needed(m) === 0 ? 'Reached' : `+${needed(m)}`]),
-    'Sharpe ratios and t-statistics');
+  fill('f3', `Over five years, ${strong.length ? `${strong.join(' and ')} clear${strong.length === 1 ? 's' : ''} t ≈ 3, the stricter bar Harvey, Liu and Zhu (2016) propose when many strategies have been tried` : 'no model clears t ≈ 3'}${weak.length ? `; ${weak.join(', ')} does not` : ''}. The forward record is still too short to stand on its own: at current Sharpe ratios the models need roughly ${range(live.map(needed), v => String(v))} more sessions to reach t = 2. Allowing for serial correlation does not weaken the five-year evidence: the adjusted t-statistics are ${tests.map(m => `${num(m.backtest.robustT, 1)} for ${esc(m.name)}`).join(', ')}.`);
+  $('significance-table').innerHTML = table(['Model', 'Backtest t', 'Adjusted t', 'Forward t', 'Adjusted t', 'Sessions to t = 2'],
+    models.map(m => [esc(m.name), num(m.backtest?.tstat, 1), num(m.backtest?.robustT, 1), num(m.forward?.tstat, 1), num(m.forward?.robustT, 1), needed(m) == null ? '—' : needed(m) === 0 ? 'Reached' : `+${needed(m)}`]),
+    't-statistics before and after adjusting for serial correlation');
 
   // Finding 4: consistency
   const both = models.filter(m => m.forward && m.backtest);
   const busier = both.filter(m => m.forward.tradesPerSession > m.backtest.tradesPerSession).length;
   const anchor = t2 ?? both[0];
-  fill('f4', anchor ? `${esc(anchor.name)}'s win rate is ${pct(anchor.backtest.winRate)} over five years and ${pct(anchor.forward.winRate)} forward, with average win-to-loss ratios of ${times(anchor.backtest.payoff)} and ${times(anchor.forward.payoff)}. ${busier === both.length ? 'Every model' : `${busier} of ${both.length} models`} trade${busier === 1 ? 's' : ''} more often per session forward than in the backtest — a difference I am monitoring rather than explaining away.` : '');
+  fill('f4', anchor ? `${esc(anchor.name)}'s win rate is ${pct(anchor.backtest.winRate)} over five years and ${pct(anchor.forward.winRate)} forward, with average win-to-loss ratios of ${times(anchor.backtest.payoff)} and ${times(anchor.forward.payoff)}. ${busier === both.length ? 'Every model' : `${busier} of ${both.length} models`} trade${busier === 1 || busier === both.length ? 's' : ''} more often per session forward than in the backtest — a difference I am monitoring rather than explaining away.` : '');
   $('consistency-table').innerHTML = table(['Model', 'Win rate', 'Win ÷ loss', 'Trades per session'],
     both.map(m => [esc(m.name), `${pct(m.backtest.winRate)} → ${pct(m.forward.winRate)}`, `${times(m.backtest.payoff)} → ${times(m.forward.payoff)}`, `${num(m.backtest.tradesPerSession)} → ${num(m.forward.tradesPerSession)}`]),
     'Backtest to forward comparison');
   $('consistency-table').insertAdjacentHTML('beforeend', '<p class="section-note">Backtest → forward record.</p>');
 
   // Finding 5: correlation
-  if (p12 && p2k) fill('f5', `Trident 1 and Trident 2 are close to uncorrelated day to day (ρ = ${num(p12.rho)}) and share no trades, so the two Trident versions are genuinely different bets. Kestrel 1 and Trident 2 move almost together (ρ = ${num(p2k.rho)}). Three models therefore represent closer to two independent return streams, which matters for anyone thinking of running them side by side.`);
-  $('correlation-table').innerHTML = table(['Pair', 'Daily P&amp;L correlation', 'Shared trades'],
-    pairs.map(p => [`${esc(p.aName)} · ${esc(p.bName)}`, num(p.rho), `${p.shared} of ${Math.min(p.aTrades, p.bTrades)}`]), 'Correlation between models');
+  if (p12 && p2k) fill('f5', `On the forward record alone, Trident 1 and Trident 2 look nearly unrelated (ρ = ${num(p12.rho)}). Five years of daily results put the figure at ${num(p12.backtestRho)}, and the longer sample deserves more weight: a few months can easily understate how much two models share. Kestrel 1 and Trident 2 are close relatives on both measures (${num(p2k.backtestRho)} and ${num(p2k.rho)}). Three models are therefore nearer to two return streams, and running them side by side diversifies less than the count suggests.`);
+  $('correlation-table').innerHTML = table(['Pair', 'Five-year ρ', 'Forward ρ', 'Shared forward trades'],
+    pairs.map(p => [`${esc(p.aName)} · ${esc(p.bName)}`, num(p.backtestRho), num(p.rho), `${p.shared} of ${Math.min(p.aTrades, p.bTrades)}`]), 'Correlation between models');
 
   // Finding 6: costs
   const labels = {stt: 'STT', exchange_transaction: 'Exchange charges', brokerage: 'Brokerage', gst: 'GST', stamp_duty: 'Stamp duty', sebi: 'SEBI fees'};
   const parts = Object.entries(totals.breakdown).filter(([k]) => labels[k]).sort((a, b) => b[1] - a[1]);
   const whole = parts.reduce((s, [, v]) => s + v, 0);
   const share = k => (totals.breakdown[k] ?? 0) / whole;
-  fill('f6', `Charges took ${pct(totals.fees / totals.gross)} of gross forward P&amp;L across the three models (${money(totals.fees)}). STT alone is about ${pct(share('stt'), 0)} of charges because it is levied on sell-side premium, so every exit pays it; exchange charges (${pct(share('exchange_transaction'), 0)}) and brokerage (${pct(share('brokerage'), 0)}) follow. Fewer, larger trades are cheaper than many small ones.`);
-  fill('itemised', `the split covers the ${count.format(totals.itemised)} of ${count.format(totals.trades)} trades whose charges are itemised`);
+  fill('f6', `Charges took ${pct(totals.fees / totals.gross)} of gross forward P&amp;L across the three models (${money(totals.fees)}). STT alone is about ${pct(share('stt'), 0)} of charges because it is levied on sell-side premium, so every exit pays it; exchange charges (${pct(share('exchange_transaction'), 0)}) and brokerage (${pct(share('brokerage'), 0)}) follow. As a stress test, charges in the backtest would have to reach a multiple of their modeled level before the five-year profit disappeared: ${list(tests.map(m => `${num(m.backtest.chargeMultiple, 1)}× for ${esc(m.name)}`))}. The thinnest margin belongs to the weakest model.`);
+  fill('itemised', `totals are rounded to ₹100 per model, and the split is estimated from the ${count.format(totals.itemised)} of ${count.format(totals.trades)} trades whose charges are itemised`);
   $('cost-bars').innerHTML = `<dl>${parts.map(([k, v]) => `<div><dt>${labels[k]}</dt><dd><span class="cost-track"><i style="width:${(v / parts[0][1] * 100).toFixed(1)}%"></i></span><span class="cost-value">${money(v)} <small>${pct(v / whole)}</small></span></dd></div>`).join('')}</dl>`;
+}
+
+const VERDICTS = {
+  yes: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.6"/></svg>',
+  mixed: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg>',
+  no: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v5.4M8 12v.2"/></svg>'
+};
+function verdict(name, kind, text) {
+  for (const el of document.querySelectorAll(`[data-verdict="${name}"]`)) {
+    el.className = `verdict ${kind}`;
+    el.innerHTML = VERDICTS[kind] + esc(text);
+  }
+}
+
+// Robustness tests and the one-minute summary that draws on them.
+function renderTests({models, pairs, sessions}) {
+  const tested = models.filter(m => m.tests), live = tested.filter(m => m.forward && m.tests.window);
+  const names = ms => list(ms.map(m => esc(m.name)));
+  const lead = tested.find(m => m.key === 'trident-2') ?? tested[0];
+  if (!lead) return;
+  const T = m => m.tests;
+  const whole = v => pct(v, 0);
+
+  // Test 1: sampling error
+  const clear = tested.filter(m => T(m).annual.lo > 0), unclear = tested.filter(m => T(m).annual.lo <= 0);
+  fill('t1', `${clear.length ? `${names(clear)} stay${clear.length === 1 ? 's' : ''} profitable across the whole 95% range` : 'No model stays profitable across the whole 95% range'}${unclear.length ? `. ${names(unclear)} ${unclear.length === 1 ? 'does' : 'do'} not: ${unclear.map(m => `${whole(T(m).annual.lossShare)} of its resampled histories lose money`).join('; ')}` : ''}. The ranges are wide everywhere. ${esc(lead.name)}’s ${whole(T(lead).annual.observed)} a year is compatible with anything from ${whole(T(lead).annual.lo)} to ${whole(T(lead).annual.hi)}, so the sign is evidence and the size is only a rough guess.`);
+  verdict('t1', !unclear.length ? 'yes' : clear.length ? 'mixed' : 'no', `${clear.length} of ${tested.length} hold`);
+  intervalChart($('t1-chart'), $('t1-reading'), {label: 'Average annual return with 95% range, by model', format: whole,
+    rows: tested.map(m => ({name: m.name, ...T(m).annual})),
+    describe: r => `${r.name}: published ${whole(r.observed)} a year, 95% range ${whole(r.lo)} to ${whole(r.hi)}`});
+  $('t1-table').innerHTML = table(['Model', 'Published', '95% range', 'Histories that lose money'],
+    tested.map(m => [esc(m.name), whole(T(m).annual.observed), `${whole(T(m).annual.lo)} to ${whole(T(m).annual.hi)}`, pct(T(m).annual.lossShare)]), 'Resampled average annual return');
+
+  // Test 2: selection
+  const survive = tested.filter(m => T(m).trials > 0), fail = tested.filter(m => !T(m).trials);
+  fill('t2', `${survive.length ? `The evidence clears 95% confidence as long as the model was the best of no more than about ${list(survive.map(m => `${count.format(T(m).trials)} independent attempts for ${esc(m.name)}`))}. Beyond that, luck becomes a reasonable explanation` : 'No model clears 95% confidence'}.${fail.length ? ` ${names(fail)} ${fail.length === 1 ? 'does' : 'do'} not reach 95% even as a single attempt.` : ''} The whole curve is shown because an honest count includes every variant discarded along the way, not only the models published here.`);
+  verdict('t2', !survive.length ? 'no' : 'mixed', survive.length ? 'Conditional' : 'Fails');
+  const trials = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000];
+  const curve = f => tested.map(m => ({key: m.key, name: m.name, values: f(m)}));
+  const chances = curve(m => trials.map(T(m).probability));
+  lineChart($('t2-chart'), $('t2-reading'), {label: 'Confidence in the result by number of strategies tried', series: chances, xs: trials,
+    xTicks: [1, 10, 100, 1000], xFormat: count.format, xScale: Math.log, yMin: 0, yMax: 1, yFormat: whole,
+    reference: {value: .95, label: '95% confidence'},
+    describe: (n, i) => `Best of ${count.format(n)}: ${chances.map(s => `${s.name} ${whole(s.values[i])}`).join(' · ')}`});
+  $('t2-table').innerHTML = table(['Strategies tried', ...chances.map(s => esc(s.name))],
+    [1, 3, 10, 30, 100, 300, 1000].map(n => [count.format(n), ...chances.map(s => whole(s.values[trials.indexOf(n)]))]), 'Deflated Sharpe ratio by number of strategies tried');
+
+  // Test 3: drawdown
+  const flattering = tested.filter(m => T(m).drawdown.deeperShare > .5);
+  fill('t3', `In ${whole(T(lead).drawdown.deeperShare)} of resampled histories, ${esc(lead.name)} suffers a deeper drawdown than the ${whole(-T(lead).drawdown.observed)} of starting capital it actually recorded, and one history in twenty is worse than ${whole(-T(lead).drawdown.lo)}${T(lead).drawdown.lo < -1 ? ', which is more than the whole starting account' : ''}. ${flattering.length ? `The published drawdown for ${names(flattering)} was therefore on the lucky side. ` : ''}The same trades in a less friendly order would have hurt more, so the published figure is not a worst case.`);
+  verdict('t3', flattering.length ? 'no' : 'mixed', flattering.length ? 'Expect worse' : 'Typical');
+  intervalChart($('t3-chart'), $('t3-reading'), {label: 'Maximum drawdown as a share of starting capital, by model', format: whole,
+    rows: tested.map(m => ({name: m.name, ...T(m).drawdown})),
+    describe: r => `${r.name}: recorded ${whole(r.observed)}, median ${whole(r.mid)}, 90% range ${whole(r.lo)} to ${whole(r.hi)}`});
+  $('t3-table').innerHTML = table(['Model', 'Recorded', 'Median history', 'Worst 1 in 20', 'Histories that were deeper'],
+    tested.map(m => [esc(m.name), ...['observed', 'mid', 'lo'].map(k => whole(T(m).drawdown[k])), whole(T(m).drawdown.deeperShare)]), 'Resampled maximum drawdown');
+
+  // Test 4: dependence on the best sessions
+  const erase = m => T(m).erase;
+  fill('t4', `Delete the best ${erase(lead)} of ${count.format(T(lead).sessions)} sessions and ${esc(lead.name)}’s five-year profit is gone. ${tested.filter(m => m !== lead).map(m => `${esc(m.name)} needs ${erase(m)}`).join('; ')}. A model with this shape cannot afford to miss a session, so uptime and feed recovery matter as much as the signal. It also means long quiet stretches are normal and prove little either way.`);
+  verdict('t4', 'no', 'Concentrated');
+  const steps = T(lead).removal.map((_, i) => i), kept = curve(m => T(m).removal);
+  lineChart($('t4-chart'), $('t4-reading'), {label: 'Share of five-year profit left after removing the best sessions', series: kept, xs: steps,
+    xTicks: steps.filter(k => k % 10 === 0), xFormat: String, yMin: -.5, yMax: 1, yFormat: whole,
+    describe: (k, i) => `Without the best ${k}: ${kept.map(s => `${s.name} ${whole(s.values[i])}`).join(' · ')}`});
+  $('t4-table').innerHTML = table(['Best sessions removed', ...kept.map(s => esc(s.name))],
+    steps.filter(k => k % 5 === 0).map(k => [String(k), ...kept.map(s => whole(s.values[k]))]), 'Profit left after removing the best sessions');
+
+  // Test 5: stability through time
+  const weaker = tested.filter(m => T(m).halves.ratio < 1), settled = tested.filter(m => Math.abs(T(m).halves.tstat) >= 2);
+  fill('t5', `${weaker.length === tested.length ? 'Every model' : weaker.length ? names(weaker) : 'No model'} earned less per session in the second half of the backtest than in the first: ${list(tested.map(m => `${esc(m.name)} kept ${whole(T(m).halves.ratio)}`))}. ${settled.length ? `The change is statistically clear for ${names(settled)}.` : 'None of these changes is statistically clear, so the data cannot separate a fading edge from ordinary variation.'} The later years are the safer guide to what comes next, not the five-year average.`);
+  verdict('t5', weaker.length ? 'mixed' : 'yes', weaker.length ? 'Watch closely' : 'Stable');
+  $('t5-chart').innerHTML = tested.map(m => {
+    const peak = Math.max(...m.backtest.years.map(y => Math.abs(y.ret)));
+    return `<section><h4>${esc(m.name)}</h4><dl>${m.backtest.years.map(y => `<div><dt>${esc(y.label)}</dt><dd><span class="year-track"><i class="${y.ret < 0 ? 'negative' : 'positive'}" style="width:${(Math.abs(y.ret) / peak * 100).toFixed(1)}%"></i></span><b>${whole(y.ret)}</b></dd></div>`).join('')}</dl></section>`;
+  }).join('');
+
+  // Test 6: forward record against history
+  if (live.length) {
+    const top = [...live].sort((a, b) => T(b).window.below - T(a).window.below)[0];
+    const extreme = T(top).window.below > .95;
+    fill('t6', `Against its own past windows of the same length, ${list(live.map(m => `${esc(m.name)} beat ${T(m).window.below === 1 ? 'all of them' : whole(T(m).window.below)}`))}. ${extreme ? `A result as far out as ${esc(top.name)}’s is a warning, not a victory: it says these months were unusual, or that the comparison is uneven.${top.forward.markets.length > 1 ? ` Here it is uneven, because ${esc(top.name)} trades two indices forward and only NIFTY was in the backtest.` : ''} The sensible expectation is a return towards the middle of the range.` : 'All of these fall within what the backtest led me to expect.'}`);
+    verdict('t6', extreme ? 'mixed' : 'yes', extreme ? 'Unusually good' : 'As expected');
+    intervalChart($('t6-chart'), $('t6-reading'), {label: 'Forward return against backtest windows of the same length', format: whole,
+      rows: live.map(m => ({name: m.name, ...T(m).window})),
+      describe: r => `${r.name}: forward ${whole(r.observed)}, median window ${whole(r.mid)}, 90% of windows ${whole(r.lo)} to ${whole(r.hi)}`});
+    $('t6-table').innerHTML = table(['Model', 'Forward return', 'Median window', '90% of windows', 'Windows beaten', 'Losing windows'],
+      live.map(m => [esc(m.name), whole(T(m).window.observed), whole(T(m).window.mid), `${whole(T(m).window.lo)} to ${whole(T(m).window.hi)}`, whole(T(m).window.below), whole(T(m).window.losing)]), 'Forward return against backtest windows');
+    fill('windowLength', String(sessions));
+    fill('windowCount', count.format(T(live[0]).window.count));
+  }
+
+  // One-minute version
+  const significant = tested.filter(m => m.backtest.tstat >= 3 && T(m).annual.lo > 0), rest = tested.filter(m => !significant.includes(m));
+  fill('q1', `${significant.length ? `For ${names(significant)}, yes, provided it was not picked from a very large number of attempts.` : 'Not convincingly.'}${rest.length && significant.length ? ` For ${names(rest)}, no.` : ''}`);
+  verdict('q1', !significant.length ? 'no' : rest.length ? 'mixed' : 'yes', `${significant.length} of ${tested.length} models`);
+  const forward = models.filter(m => m.forward), confirmed = forward.filter(m => m.forward.tstat >= 2), up = forward.filter(m => m.forward.net > 0);
+  fill('q2', `${up.length === forward.length ? 'All' : `${up.length} of`} ${forward.length} models are ${up.length ? 'in profit' : 'published'} after ${sessions} sessions, ${confirmed.length ? `and ${names(confirmed)} ${confirmed.length === 1 ? 'has' : 'have'} passed the usual test for significance` : 'but that is too few to rule out a lucky spell'}.`);
+  verdict('q2', confirmed.length ? 'mixed' : 'no', confirmed.length ? 'Partly' : 'Not yet');
+  fill('q3', `The best ${erase(lead)} of ${count.format(T(lead).sessions)} sessions account for all of ${esc(lead.name)}’s five-year profit. Most days do very little.`);
+  verdict('q3', 'no', 'Very few');
+  fill('q4', `Probably. Reordering the same results usually gives ${esc(lead.name)} a deeper drawdown than the one it recorded.`);
+  verdict('q4', T(lead).drawdown.deeperShare > .5 ? 'no' : 'mixed', T(lead).drawdown.deeperShare > .5 ? 'Likely' : 'Possible');
+  if (T(lead).drawdown.deeperShare <= .5) fill('q4', `Quite possibly. ${whole(T(lead).drawdown.deeperShare)} of resampled histories have a deeper drawdown than the one ${esc(lead.name)} recorded.`);
+  fill('q5', weaker.length ? `${weaker.length === tested.length ? 'All of them' : names(weaker)} earned less per session in the later years, though the change is ${settled.length ? 'only partly' : 'not'} statistically clear.` : 'No model earned less in the later years.');
+  verdict('q5', weaker.length ? 'mixed' : 'yes', weaker.length ? 'Possibly' : 'No sign');
+  const closest = [...pairs].sort((a, b) => b.backtestRho - a.backtestRho)[0];
+  if (closest) {
+    fill('q6', `Not fully. ${esc(closest.aName)} and ${esc(closest.bName)} move closely together, so three models are nearer to two.`);
+    verdict('q6', 'mixed', 'Nearer to two');
+  }
+  $('minute').removeAttribute('aria-busy');
 }
 
 function setupDistribution(live) {
@@ -187,8 +297,8 @@ function setupDistribution(live) {
     const grid = [];
     for (let v = 0; v <= hi; v += step) grid.push(`<line x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}" class="${v ? 'plot-grid' : 'zero-grid'}"/><text x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
     const zeroIndex = bins.findIndex(b => b.lo === 0);
-    const edges = bins.map((b, i) => ({i, v: b.lo})).filter(({v}) => Number.isFinite(v) && Math.round(v * 100) % (w < 450 ? 40 : 20) === 0);
-    const xlabels = edges.map(({i, v}) => `<text x="${left + i * slot}" y="${h - 9}" text-anchor="middle">${signedPct(v)}</text>`).join('');
+    const edges = bins.map((b, i) => ({i, v: b.lo})).filter(({v}) => Number.isFinite(v) && v % (w < 450 ? 2 : 1) === 0);
+    const xlabels = edges.map(({i, v}) => `<text x="${left + i * slot}" y="${h - 9}" text-anchor="middle">${signedTimes(v, 0)}</text>`).join('');
     const bars = bins.map((b, i) => {
       const r = Math.min(4, bw / 2), bh = bottom - y(b.count), x0 = x(i), y0 = y(b.count);
       const shape = b.count ? (bh > r ? `<path d="M${x0},${bottom}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + bw - r}Q${x0 + bw},${y0} ${x0 + bw},${y0 + r}V${bottom}Z"/>` : `<rect x="${x0}" y="${y0}" width="${bw}" height="${bh}"/>`) : '';
@@ -197,9 +307,9 @@ function setupDistribution(live) {
     }).join('');
     const zx = left + zeroIndex * slot;
     plot.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="group" aria-label="Distribution of ${esc(current.name)} trade outcomes">${grid.join('')}<line class="zero-grid" x1="${zx}" x2="${zx}" y1="${top}" y2="${bottom}" stroke-dasharray="3 3"/>${bars}${xlabels}</svg>`;
-    $('dist-caption').textContent = `${current.name} · ${n} trades · median ${signedPct(median, 1)}`;
+    $('dist-caption').textContent = `${current.name} · ${n} trades · median ${signedTimes(median)}`;
     $('dist-reading').textContent = 'Hover or focus a bar to read its count.';
-    $('dist-table').innerHTML = table(['Net P&amp;L ÷ entry premium', 'Trades'], bins.map(b => [b.label, String(b.count)]), `${current.name} payoff distribution`);
+    $('dist-table').innerHTML = table(['Net P&amp;L ÷ average loss', 'Trades'], bins.map(b => [b.label, String(b.count)]), `${current.name} payoff distribution`);
   }
   const read = event => {
     const bar = event.target.closest?.('.dist-bar');
@@ -219,10 +329,13 @@ function setupDistribution(live) {
     const response = await fetch('data/portfolio.json', {cache: 'no-cache'});
     if (!response.ok) throw Error('Archive unavailable');
     const agents = readAgents(await response.text()).map(a => a.hasResults ? calculatePerformance(a) : a);
-    render(researchNotes(await withResearch(agents)));
+    const notes = researchNotes(await withResearch(agents));
+    render(notes);
+    renderTests(notes);
   } catch (error) {
     console.error(error);
     $('notes-asof').textContent = 'The published record could not be loaded.';
     $('notes-glance').removeAttribute('aria-busy');
+    $('minute').hidden = true;
   }
 })();

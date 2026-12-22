@@ -1,32 +1,27 @@
 import {icon} from './menus.mjs';
 import {drawEmblems} from './emblems.mjs';
 import { withResearch, paperAccount, periodStats, inr } from './research.mjs';
-import { calculatePerformance } from './metrics.mjs?v=session-net';
-import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=ledger';
+import { calculatePerformance } from './metrics.mjs?v=redacted';
+import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=redacted';
 
 (() => {
   if (!location.pathname.endsWith('execution.html') && ['#trades', '#execution'].includes(location.hash)) {
     location.replace(location.hash === '#trades' ? 'execution.html#ledger' : 'execution.html');
     return;
   }
-
   const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
   const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const units = new Intl.NumberFormat('en-IN');
   const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const dated = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata' });
   const marketClock = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-  const feeLabels = { brokerage: 'Brokerage', stt: 'STT', exchange_transaction: 'Exchange charges', sebi: 'SEBI fees', stamp_duty: 'Stamp duty', gst: 'GST' };
   const canvas = document.querySelector('#performance-chart');
   const latestCard = document.querySelector('#latest-session');
   const directory = document.querySelector('#agent-directory');
   const dateFilter = document.querySelector('#ledger-date');
   let requestedAgent = new URLSearchParams(location.search).get('agent');
-  const shortClock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
   const tooltip = document.querySelector('#chart-tooltip');
   const reading = document.querySelector('#chart-reading');
-  const tradeDialog = document.querySelector('#trade-dialog');
   const ledger = document.querySelector('#ledger-table');
   const loadingRegion = ledger || canvas?.closest('.plot');
   const ctx = canvas?.getContext('2d');
@@ -39,7 +34,6 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
   let tradePage = 0;
   let focusedDay = null;
   let visualDay = null, hoverFrame = 0, hoverTime = 0;
-  let dialogTrigger = null;
   const marketFilter = document.querySelector('#ledger-market');
   const outcomeFilter = document.querySelector('#ledger-outcome');
   let plotBounds;
@@ -62,7 +56,6 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
   const safe = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const fixed = (value, suffix = '') => value == null ? '—' : `${value.toFixed(2)}${suffix}`;
   const cash = value => value == null ? '—' : money.format(value);
-  const clockLabel = epoch => Number.isFinite(epoch) ? clock.format(epoch * 1000) : '—';
   const marketName = index => index === 'BANKNIFTY' ? 'BANK NIFTY' : index;
   function range(days) {
     const first = new Date(days[0].day);
@@ -77,12 +70,6 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
 
   const tone = net => net > 0 ? 'gain' : net < 0 ? 'loss' : '';
   const signedRupees = net => (net > 0 ? '+' : '') + rupees.format(net);
-  const contractName = trade => [
-    marketName(trade.underlying),
-    Number.isFinite(trade.strike) && ['CE', 'PE', 'CE + PE'].includes(trade.optionType)
-      ? `${units.format(trade.strike)} ${trade.optionType}` : ''
-  ].filter(Boolean).join(' ');
-
   function renderLatestSession() {
     const session = latestSession(profile);
     const time = document.querySelector('#session-date');
@@ -94,19 +81,8 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
     net.textContent = signedRupees(session.net);
     net.className = tone(session.net);
     const list = document.querySelector('#session-trades');
-    const opened = new Set([...list.querySelectorAll('details[open]')].map(item => item.dataset.tradeId));
-    list.innerHTML = session.trades.slice(0, 4).map(trade => {
-      const fill = trade.fills ?? [];
-      const key = `${profile.key}/${session.day}/${trade.id}`;
-      const exit = Number.isFinite(trade.exit) ? shortClock.format(trade.exit * 1000) + ' IST' : 'Exit time unavailable';
-      return `<li><details data-trade-id="${safe(key)}"${opened.has(key) ? ' open' : ''}>
-        <summary><strong>${safe(contractName(trade))}</strong><span>${exit}</span><b class="${tone(trade.net)}">${signedRupees(trade.net)}</b><span class="session-chevron" aria-hidden="true"></span></summary>
-        <div class="session-trade-detail">
-          <dl class="session-trade-cost"><div><dt>Gross P&amp;L</dt><dd>${rupees.format(trade.gross)}</dd></div><div><dt>Charges paid</dt><dd>${rupees.format(trade.charges)}</dd></div></dl>
-          ${fillTable('Entry fills', fill.filter(item => item.stage === 'entry'))}
-          ${fillTable('Exit fills', fill.filter(item => item.stage === 'exit'))}
-        </div></details></li>`;
-    }).join('');
+    list.innerHTML = session.trades.slice(0, 4).map(trade =>
+      `<li class="session-row"><strong>${safe(marketName(trade.underlying))}</strong><b class="${tone(trade.net)}">${signedRupees(trade.net)}</b></li>`).join('');
     list.hidden = !count;
     document.querySelector('#session-empty').hidden = count !== 0;
     const link = document.querySelector('#session-ledger');
@@ -202,7 +178,7 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
       range(profile.daily)
     ]);
     fillStats('#outcome', [
-      currentNAV, rupees.format(startingCapital), rupees.format(profile.gross), rupees.format(-profile.fees), rupees.format(profile.net)
+      currentNAV, rupees.format(startingCapital), `≈ ${money.format(profile.gross)}`, `≈ ${money.format(-profile.fees)}`, rupees.format(profile.net)
     ]);
     fillStats('#metrics', [
       profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),
@@ -383,58 +359,29 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
     period.textContent = day ? dated.format(new Date(day)) : range(profile.daily);
     const narrowed = marketFilter.value !== 'all' || outcome !== 'all';
     document.querySelector('#ledger-reset').disabled = !day && !narrowed;
-    const totals = ledgerTotals(filtered);
     document.querySelector('#ledger-cost').hidden = !filtered.length;
-    document.querySelector('#cost-total').textContent = rupees.format(totals.charges);
+    // Charges are published per model only, so they are shown with the unfiltered ledger.
+    document.querySelector('#cost-total').textContent = `≈ ${money.format(profile.fees)}`;
+    document.querySelector('#cost-item').hidden = Boolean(day) || narrowed;
     document.querySelector('#net-label').textContent = narrowed ? 'Filtered net P&L' : day ? 'Session net P&L' : 'Total net P&L';
+    const net = netTotal(filtered);
     const result = document.querySelector('#ledger-net');
-    result.textContent = signedRupees(totals.net);
-    result.className = tone(totals.net);
+    result.textContent = signedRupees(net);
+    result.className = tone(net);
     const emptyMessage = day && !session ? 'No recorded session on this date.'
       : day && !matchingDay.length ? 'No trades closed in this session.' : 'No trades match these filters.';
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     tradePage = Math.min(tradePage, pages - 1);
     const start = tradePage * PAGE_SIZE;
     const rows = filtered.slice(start, start + PAGE_SIZE);
-    ledger.innerHTML = `<div class="ledger-scroll"><table><thead><tr><th scope="col">Trade</th><th scope="col" class="number size-col">Entry size</th><th scope="col" class="number charge-col">Charges paid</th><th scope="col" class="number">Net P&amp;L</th><th scope="col"><span class="sr-only">Details</span></th></tr></thead><tbody>
-      ${rows.map(trade => `<tr data-lookup="${trade.lookup}"><td><strong>${safe(contractName(trade))}</strong><small>${date.format(new Date(trade.day))} · ${clockLabel(trade.exit)} IST</small><small class="mobile-size">${trade.entrySize}</small></td>
-      <td class="number size-col">${trade.entrySize}</td><td class="number charge-col">${rupees.format(trade.charges)}</td><td class="number ${trade.net > 0 ? 'gain' : trade.net < 0 ? 'loss' : ''}"><strong>${rupees.format(trade.net)}</strong></td>
-      <td class="trade-action"><button type="button" class="row-button" aria-label="View ${safe(contractName(trade))} trade on ${date.format(new Date(trade.day))} at ${clockLabel(trade.exit)}">Details <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></td></tr>`).join('') || `<tr><td colspan="5" class="ledger-empty">${emptyMessage}</td></tr>`}
+    ledger.innerHTML = `<div class="ledger-scroll"><table><thead><tr><th scope="col">Session</th><th scope="col">Market</th><th scope="col" class="number">Net P&amp;L</th></tr></thead><tbody>
+      ${rows.map(trade => `<tr><td><strong>${dated.format(new Date(trade.day))}</strong></td><td>${safe(marketName(trade.underlying))}</td>
+      <td class="number ${tone(trade.net)}"><strong>${signedRupees(trade.net)}</strong></td></tr>`).join('') || `<tr><td colspan="3" class="ledger-empty">${emptyMessage}</td></tr>`}
       </tbody></table></div><div class="pagination"><p role="status">${rows.length ? `${start + 1}–${start + rows.length} of ${filtered.length} trades` : '0 matching trades'}</p><div><button class="row-button" type="button" data-page="previous" ${tradePage === 0 ? 'disabled' : ''}>${icon('previous')}Previous</button><span class="page-indicator">${tradePage+1} / ${pages}</span><button class="row-button" type="button" data-page="next" ${tradePage + 1 >= pages ? 'disabled' : ''}>Next${icon('next')}</button></div></div>`;
     if (focusAction) {
       const next = ledger.querySelector(`[data-page="${focusAction}"]:not(:disabled)`) ?? ledger.querySelector('[data-page]:not(:disabled)');
       next?.focus({preventScroll:true});
     }
-  }
-
-  function formatSize(lots, quantity) {
-    const lotLabel = Number.isFinite(lots) ? `${units.format(lots)} ${lots === 1 ? 'lot' : 'lots'}` : '';
-    if (!Number.isFinite(quantity)) return lotLabel || '—';
-    const unitLabel = `${units.format(quantity)} ${quantity === 1 ? 'unit' : 'units'}`;
-    return lotLabel ? `${lotLabel} (${unitLabel})` : unitLabel;
-  }
-
-  function fillTable(label, fills) {
-    if (!fills.length) return '';
-    const paired = new Set(fills.map(fill => fill.optionType)).size > 1;
-    return `<section class="fill-detail"><h3>${label} <span class="fill-count">${fills.length} ${fills.length===1?'fill':'fills'}</span></h3><div class="ledger-scroll"><table role="table"><thead><tr><th scope="col">Time (IST)</th><th scope="col">Side</th><th scope="col" class="number">Size</th><th scope="col" class="number">Fill price</th><th scope="col" class="number">Charges</th></tr></thead><tbody>
-      ${fills.map(fill => `<tr role="row"><td role="cell" data-label="Time (IST)">${clockLabel(fill.time)}</td><td role="cell" data-label="Side">${safe(fill.side)}${paired ? ' ' + safe(fill.optionType) : ''}</td><td role="cell" data-label="Size" class="number">${formatSize(fill.lots, fill.units)}</td><td role="cell" data-label="Fill price" class="number">${rupees.format(fill.price)}</td><td role="cell" data-label="Charges" class="number simulated-fee">${rupees.format(fill.charge)}</td></tr>`).join('')}
-      </tbody></table></div></section>`;
-  }
-
-  function openTrade(lookup, trigger) {
-    const trade = trades[Number(lookup)];
-    if (!trade) return;
-    dialogTrigger = trigger;
-    document.querySelector('#trade-dialog-title').textContent = contractName(trade);
-    document.querySelector('#trade-dialog-date').textContent = `${dated.format(new Date(trade.day))} · ${clockLabel(trade.entry)} to ${clockLabel(trade.exit)} IST`;
-    document.querySelector('#trade-details').innerHTML = `<dl class="trade-totals"><div><dt>Gross P&amp;L</dt><dd>${rupees.format(trade.gross)}</dd></div><div class="simulated-fee"><dt>Simulated charges</dt><dd>${rupees.format(trade.charges)}</dd></div><div><dt>Net P&amp;L</dt><dd class="${trade.net > 0 ? 'gain' : trade.net < 0 ? 'loss' : ''}">${rupees.format(trade.net)}</dd></div></dl>
-      ${fillTable('Entry fills', (trade.fills ?? []).filter(fill => fill.stage === 'entry'))}
-      ${fillTable('Exit fills', (trade.fills ?? []).filter(fill => fill.stage === 'exit'))}
-      ${Object.keys(trade.chargeBreakdown ?? {}).length ? `<section class="fill-detail"><h3>Simulated charge breakdown</h3><dl class="charge-detail">${Object.entries(trade.chargeBreakdown).map(([key, value]) => `<div><dt>${safe(feeLabels[key] ?? key)}</dt><dd>${rupees.format(value)}</dd></div>`).join('')}</dl></section>` : ''}`;
-    tradeDialog.showModal();
-    tradeDialog.querySelector('.dialog-close').focus({ preventScroll: true });
-    document.querySelector('#trade-details').scrollTop = 0;
   }
 
   async function loadSnapshot() {
@@ -484,17 +431,9 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
       startingCapital = agent.startingCapital;
 
       if (ledger) {
-        trades = [...profile.trades].sort((a, b) => b.exit - a.exit).map((trade, lookup) => {
-          const legs = entrySizes(trade);
-          const entrySize = legs.map(leg => {
-            const label = legs.length > 1 ? safe(leg.type) + ' ' : '';
-            return label + formatSize(leg.lots, leg.units);
-          }).join('<br>') || '—';
-          return { ...trade, lookup, entrySize };
-        });
+        trades = [...profile.trades].reverse();
         document.querySelector('#ledger-filters').hidden = false;
         document.querySelector('#ledger-agent-name').textContent = profile.name;
-        document.querySelector('#trade-agent-name').textContent = `${profile.name} · Trade record`;
         document.querySelector('#ledger-performance').href = performanceURL(profile) + '&view=ticks';
         document.querySelector('#ledger-performance').hidden = false;
         const selectedDay = new URLSearchParams(location.search).get('day');
@@ -539,8 +478,6 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
       renderLedger(button.dataset.page);
       return;
     }
-    const row = event.target.closest('[data-lookup]');
-    if (row) openTrade(row.dataset.lookup,row.querySelector('button'));
   });
   [marketFilter,outcomeFilter].forEach(filter=>filter?.addEventListener('change',()=>{tradePage=0;renderLedger();}));
   if (dateFilter) {
@@ -562,7 +499,6 @@ import { readAgents, selectAgent, latestSession, entrySizes, ledgerTotals, perfo
       (document.getElementById('ledger-market-trigger') ?? marketFilter).focus({preventScroll:true});
     });
   }
-  tradeDialog?.addEventListener('close',()=>{if(dialogTrigger?.isConnected)dialogTrigger.focus({preventScroll:true});dialogTrigger=null;});
   if (canvas) {
     canvas.addEventListener('pointermove', event => {
       if (!plotBounds) return;

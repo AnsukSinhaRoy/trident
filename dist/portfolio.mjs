@@ -6,16 +6,22 @@ const initialAgent = {
   description: 'An automated options agent that uses live market data and simulates order fills.'
 };
 
+const publicKey = id => id === 'trident' ? 'trident-1' : id;
+
 export function readAgents(text) {
   const snapshot = JSON.parse(text);
-  if (snapshot.version !== 2 || !Array.isArray(snapshot.profiles)) throw new Error('Invalid research archive');
+  if (snapshot.version !== 3 || !Array.isArray(snapshot.profiles)) throw new Error('Invalid research archive');
   return snapshot.profiles.map(raw => {
     const defaults = raw.id === 'trident' || raw.id === 'trident-1' ? initialAgent : {};
     const sessions = Array.isArray(raw.sessions) ? raw.sessions : [];
     const trades = Array.isArray(raw.trades) ? raw.trades : [];
     const startingCapital = raw.startingCapital ?? snapshot.startingCapital;
-    const profile = { ...defaults, ...raw, sessions, trades, startingCapital };
-    profile.key = raw.id === 'trident' ? 'trident-1' : raw.id;
+    const totals = { gross: 0, charges: 0, itemised: 0, chargeMix: {}, ...raw.totals };
+    const profile = { ...defaults, ...raw, sessions, trades, startingCapital, totals };
+    profile.key = publicKey(raw.id);
+    // Trades in common are counted before contract details are withheld.
+    profile.shared = Object.fromEntries((snapshot.sharedTrades ?? []).filter(s => s.a === raw.id || s.b === raw.id)
+      .map(s => [publicKey(s.a === raw.id ? s.b : s.a), s.count]));
     profile.family ||= raw.name;
     profile.markets ||= [...new Set(trades.map(trade => trade.underlying).filter(Boolean))];
     profile.hasResults = sessions.length > 0 && Number.isFinite(startingCapital) && startingCapital > 0;
@@ -70,29 +76,9 @@ export function configureAgentPicker(form, agents, selected, destination) {
 
 export function latestSession(profile) {
   const session = profile.daily.at(-1);
-  const trades = [...profile.trades].reverse()
-    .filter(trade => trade.day === session.day)
-    .sort((a, b) => (b.exit ?? -Infinity) - (a.exit ?? -Infinity));
+  // The archive lists trades in closing order, without publishing the times.
+  const trades = [...profile.trades].reverse().filter(trade => trade.day === session.day);
   return { ...session, trades };
 }
 
-// Split fills for the same contract add up. Calls and puts are distinct legs.
-export function entrySizes(trade) {
-  const groups = new Map();
-  for (const fill of trade.fills ?? []) {
-    if (fill.stage !== 'entry') continue;
-    const type = fill.optionType ?? trade.optionType;
-    if (!groups.has(type)) groups.set(type, []);
-    groups.get(type).push(fill);
-  }
-  return [...groups].map(([type, fills]) => {
-    const sum = key => fills.every(f => Number.isFinite(f[key]))
-      ? fills.reduce((total, f) => total + f[key], 0) : null;
-    return {type, lots:sum('lots'), units:sum('units')};
-  });
-}
-
-export function ledgerTotals(trades) {
-  const total = field => trades.reduce((sum, t) => sum + Math.round(t[field] * 100), 0) / 100;
-  return {charges:total('charges'), net:total('net')};
-}
+export const netTotal = trades => trades.reduce((sum, t) => sum + Math.round(t.net * 100), 0) / 100;

@@ -32,35 +32,10 @@
 .latest-session h3, .agent-row h3, .agent-row h4 { font-size: clamp(1.15rem, 2vw, 1.55rem); letter-spacing: -.025em; }
 .latest-session-heading p { margin-top: 5px; color: var(--muted); font-size: 13px; }
 .session-total dd { margin-top: 4px; font-size: clamp(1.15rem, 2.2vw, 1.7rem); font-weight: 680; }
-.session-total dd, .session-trades summary b { font-variant-numeric: tabular-nums; }
+.session-total dd, .session-row b { font-variant-numeric: tabular-nums; }
 .session-trades { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .session-trades li { border-top: 1px solid var(--line); }
-.session-trades summary {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto minmax(7.5em, auto) 9px;
-  gap: 8px 18px;
-  min-height: 50px;
-  list-style: none;
-  cursor: pointer;
-  font-size: 14px;
-}
-.session-trades summary::-webkit-details-marker { display: none; }
-.session-trades summary:hover { background: var(--soft); }
-.session-trades summary > span:first-of-type { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.session-trades summary b { text-align: right; white-space: nowrap; }
-.session-chevron {
-  width: 7px;
-  height: 7px;
-  border: solid var(--bronze);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-.session-trades details[open] .session-chevron { transform: rotate(225deg); }
-.session-trade-detail { padding: 12px 0 18px; }
-.session-trade-cost { display: flex; flex-wrap: wrap; gap: 12px 24px; }
-.session-trade-cost dt { font-size: 12px; color: var(--muted); }
-.session-trade-cost dd { margin-top: 4px; font-weight: 650; }
+.session-trades .session-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 50px; font-size: 14px; }
 .latest-session > .text-link { margin-top: 6px; }
 
 .agent-directory { border-top: 1px solid var(--line); }
@@ -134,8 +109,6 @@
   .overview-metrics .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
-  .session-trades summary { font-size: 12px; grid-template-columns: minmax(0, 1fr) auto auto 7px; gap: 6px; }
-  .session-trades summary > span:first-of-type { font-size: 11px; }
   .latest-session-heading { gap: 8px 15px; }
   .overview-metrics .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-banner .research-banner-meta { padding-top: 5px; gap: 0; }

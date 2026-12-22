@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="midnight.css?v=research-nav">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <link rel="stylesheet" href="publication.css?v=about-research">
+  <link rel="stylesheet" href="publication.css?v=redacted">
   <link rel="stylesheet" href="research.css?v=fixed-capital">
-  <script type="module" src="analysis-page.mjs?v=fixed-capital"></script>
-  <script type="module" src="site.js?v=trades"></script>
+  <script type="module" src="analysis-page.mjs?v=redacted"></script>
+  <script type="module" src="site.js?v=redacted"></script>
   <script type="module" src="interface.js?v=menus"></script>
   <link rel="stylesheet" href="controls.css?v=controls-2">
 </head>
@@ -114,7 +114,7 @@
     <details class="analysis-details"><summary>View all daily values</summary><div class="analysis-table-wrap" id="daily-table"></div></details>
   </section>
   <nav class="analysis-jump" aria-label="Report sections">
-    <a href="#daily">Daily P&amp;L</a><a href="#sensitivity">Sensitivity</a><a href="#expectancy">Trade expectancy</a><a href="#holding">Holding periods</a><a href="#expiry" id="expiry-link" hidden>Time to expiry</a>
+    <a href="#daily">Daily P&amp;L</a><a href="#sensitivity">Sensitivity</a><a href="#expectancy">Trade expectancy</a>
   </nav>
   <section class="analysis-block" id="sensitivity" data-reveal aria-labelledby="sensitivity-title">
     <header class="analysis-heading"><p class="kicker">Sensitivity analysis</p><h2 id="sensitivity-title">Outlier sensitivity</h2><p>How much of the profit comes from unusually large wins? The comparison excludes those wins and keeps all losses.</p></header>
@@ -126,9 +126,6 @@
     <div class="expectancy-grid"><div class="chart-card analysis-card"><p class="kicker">Estimated net payoff per closed trade</p><dl class="expectancy-headlines" id="expectancy-headlines"></dl><div class="formula-panel"><h3>Empirical expectancy</h3><p class="formula-expression">P(win) × mean win + P(loss) × mean loss</p><p id="expectancy-equation" class="section-note"></p><p class="section-note">Losses are signed negative amounts. Break-even outcomes contribute zero; probabilities use all trades in each sample. This equals the sample mean net P&amp;L.</p></div></div><div class="chart-card analysis-card"><p class="kicker">Median trade outcome</p><h3>Median net P&amp;L</h3><dl class="expectancy-headlines" id="median-headlines"></dl><p class="section-note">The median across all trades includes both wins and losses. The median profitable trade and median losing trade are also shown below. Weighting conditional medians by win/loss probabilities is not the mathematical expected payoff.</p><p class="analysis-insight" id="expectancy-insight"></p></div></div>
     <div class="chart-card analysis-card comparison-card"><div class="chart-head"><h3>Full sample versus upper-tail exclusion</h3><span class="chart-unit">INR · net</span></div><div class="analysis-table-wrap" id="expectancy-table"></div><p class="section-note">The adjusted sample has its own win/loss probabilities and conditional means. Its mean is descriptive of the retained sample, not an unbiased estimate of future payoff. These are retrospective estimates in rupees, not position-size-normalized returns. Trades within a session may be dependent and market regimes can change; these results do not establish statistical significance or future profitability.</p></div>
   </section>
-  <div class="analysis-pair" id="behaviour-pair">
-  <section class="analysis-block" id="holding" data-reveal aria-labelledby="holding-title"><header class="analysis-heading"><p class="kicker">Trade behaviour</p><h2 id="holding-title">Holding periods</h2><p>Trade outcomes grouped by time in position.</p></header><div class="chart-card analysis-card"><dl class="mini-stats" id="holding-stats"></dl><div id="holding-table"></div><p id="holding-insight" class="section-note"></p><p class="section-note">Duration = recorded exit timestamp minus entry timestamp. Win rate = profitable closed trades after charges ÷ all trades in the group. Zero-net trades are not wins.</p></div></section>
-  <section class="analysis-block" id="expiry" data-reveal hidden aria-labelledby="expiry-title"><header class="analysis-heading"><p class="kicker">Contract behaviour</p><h2 id="expiry-title">Time to expiry</h2><p>Trade outcomes grouped by calendar days to expiry at entry.</p></header><div class="chart-card analysis-card"><div id="expiry-content"></div><p class="section-note">Expiry must come from the recorded contract, not an inferred exchange calendar. Groups use calendar days at entry (IST); expiry day is 0 DTE. Missing or invalid values are excluded from this breakdown only.</p></div></section></div>
 </div></div></section></main>
 <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research · Paper trading only</p></div></footer>
 </body></html>

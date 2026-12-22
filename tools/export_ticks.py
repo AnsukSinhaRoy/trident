@@ -1,4 +1,8 @@
-"""Build the public trade ledger from completed Ceryn tick runs."""
+"""Build the public trade ledger from completed Ceryn tick runs.
+
+Only the date, market and net result of each trade are published. Contracts, sizes, times,
+prices and per-trade charges are used for verification here and never written to the site.
+"""
 import argparse
 import json
 from collections import defaultdict
@@ -18,8 +22,8 @@ def session_date(timestamp):
     return datetime.fromtimestamp(timestamp, IST).date().isoformat()
 
 
-def public_trade(trade, index):
-    """Allow only contract and execution fields, never engine identifiers or signals."""
+def checked_trade(trade, index):
+    """Validate one trade in full. The result is private until redact() has run."""
     day = trade["day"]
     fills = []
     legs = trade["legs"]
@@ -50,6 +54,47 @@ def public_trade(trade, index):
         if abs(sum(fees.values()) - trade["fees"]) <= .02:
             out["chargeBreakdown"] = fees
     return out
+
+
+def cents(value):
+    return round(value * 100)
+
+
+def redact(profiles):
+    """Reduce verified profiles to what the public site may show.
+
+    A trade's gross P&L and charges together give away its entry and exit value, so both are
+    published only as model totals. Charges are rounded to Rs 100 so that comparing two
+    successive snapshots does not reveal the charges on a single trade.
+    """
+    def key(t):
+        return t["entry"], t["underlying"], t["strike"], t["optionType"]
+
+    public = []
+    for p in profiles:
+        trades = sorted(p["trades"], key=lambda t: (t["exit"], t["entry"]))
+        nets = [cents(t["gross"]) - cents(t["charges"]) for t in trades]
+        charges = round(sum(cents(t["charges"]) for t in trades) / 10000) * 100
+        itemised = [t["chargeBreakdown"] for t in trades if t.get("chargeBreakdown")]
+        whole = sum(sum(row.values()) for row in itemised)
+        per_day = defaultdict(int)
+        rows = []
+        for t, net in zip(trades, nets, strict=True):
+            per_day[t["day"]] += 1
+            rows.append(dict(id=f"{t['day']}-{per_day[t['day']]}", day=t["day"],
+                             underlying=t["underlying"], net=net / 100))
+        public.append({**{k: v for k, v in p.items() if k != "trades"},
+                       "totals": dict(gross=round(sum(nets) / 100 + charges, 2), charges=charges,
+                                      itemised=len(itemised),
+                                      chargeMix={k: round(sum(r[k] for r in itemised) / whole, 3)
+                                                 for k in FEE_KEYS} if whole else {}),
+                       "trades": rows})
+    shared = []
+    for i, a in enumerate(profiles):
+        for b in profiles[i + 1:]:
+            shared.append(dict(a=a["id"], b=b["id"],
+                               count=len({key(t) for t in a["trades"]} & {key(t) for t in b["trades"]})))
+    return dict(version=3, startingCapital=500000, profiles=public, sharedTrades=shared)
 
 
 def track_marks(folder, day, opening):
@@ -118,7 +163,7 @@ def profile(folder, name, capital, track=False):
     print(f"{name}: {len(days)} sessions through {days[-1]}, {len(trades)} trades, NAV {capital + total/100:.2f}")
     return dict(id="trident" if track else name.lower().replace(" ", "-"),
                 name=name, family=name.split()[0], startingCapital=capital, tickReplay=not track,
-                sessions=sessions, trades=[public_trade(t, i) for i, t in enumerate(trades, 1)])
+                sessions=sessions, trades=[checked_trade(t, i) for i, t in enumerate(trades, 1)])
 
 
 def main():
@@ -140,7 +185,7 @@ def main():
         days = {s["day"] for s in current["sessions"]}
         if any(s["day"] not in days for s in old["sessions"]):
             raise ValueError("Refusing to drop published sessions")
-    output = dict(version=2, startingCapital=500000, profiles=profiles)
+    output = redact(profiles)
     TARGET.write_text(json.dumps(output, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 

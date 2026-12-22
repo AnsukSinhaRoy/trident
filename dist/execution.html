@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="midnight.css?v=research-nav">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <link rel="stylesheet" href="publication.css?v=ledger">
-  <script type="module" src="site.js?v=ledger"></script>
+  <link rel="stylesheet" href="publication.css?v=redacted">
+  <script type="module" src="site.js?v=redacted"></script>
   <script type="module" src="interface.js?v=menus"></script>
   <link rel="stylesheet" href="controls.css?v=controls-2">
 </head>
@@ -41,7 +41,7 @@
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
       <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Five-year backtests</p><h2>How returns are measured</h2>
         <p>Each model ran on one-minute NIFTY options data from 27 May 2021 to 27 May 2026. The reports use the last marked account value each trading day, including days without trades. Returns include simulated slippage and charges.</p>
-        <p>For comparison, Trident 1’s original daily profit and loss is applied to ₹5 lakh with trade sizes unchanged. The later tick simulations start with separate balances and use recorded order books. Their results never carry forward from the backtest. Select a model in the trade ledger to inspect its recorded sessions and simulated fills.</p></header>
+        <p>For comparison, Trident 1’s original daily profit and loss is applied to ₹5 lakh with trade sizes unchanged. The later tick simulations start with separate balances and use recorded order books. Their results never carry forward from the backtest. Select a model in the trade ledger to see its recorded sessions and results.</p></header>
       <header class="section-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">How orders are filled</h2><p>The simulator evaluates incoming ticks against a shared fill model. Each model has its own recorded results.</p></header>
       <div class="methods-grid" data-reveal>
         <article class="model-card"><h3>Timing</h3>
@@ -58,7 +58,7 @@
           <p>Positive values are execution costs. Gross profit already reflects the fill prices, including any slippage.</p>
         </article>
       </div>
-      <p class="archive-note">The same fill rules apply to historical replays and live market data. The ledger shows simulated executions. Individual fill charges and trade totals are rounded separately.</p>
+      <p class="archive-note">The same fill rules apply to historical replays and live market data. The ledger lists the net result of each simulated trade.</p>
       <section class="cost-panel" aria-labelledby="cost-title" data-reveal>
         <div class="cost-band"><div><h3 id="cost-title">How charges are modeled</h3><p>Premium turnover is fill price × filled units. The model sums the charges on entry and exit fills, then deducts them from gross profit to get net profit.</p></div></div>
         <dl class="cost-rules">
@@ -88,13 +88,13 @@
 
     <section class="section ledger-section" id="ledger" aria-labelledby="ledger-title"><div class="wrap">
       <header class="section-heading split" data-reveal>
-        <div><p class="kicker" id="ledger-agent-name">Agent records</p><h2 id="ledger-title">Trade ledger</h2><p>Inspect closed trades and the simulated fills and charges behind each one.</p></div>
+        <div><p class="kicker" id="ledger-agent-name">Agent records</p><h2 id="ledger-title">Trade ledger</h2><p>Every closed trade, wins and losses, by session and market. Contracts, sizes, prices and times are withheld because together they would describe the strategy.</p></div>
         <div class="ledger-heading-links"><p class="section-meta" id="ledger-period"></p><a class="text-link" id="ledger-performance" href="performance.html" hidden>View performance</a></div>
       </header>
       <div class="ledger-overview">
         <form id="ledger-agent-picker" class="report-picker" hidden><label for="ledger-agent">Model</label><select id="ledger-agent" name="agent"></select></form>
         <dl id="ledger-cost" hidden aria-live="polite" aria-atomic="true">
-          <div><dt>Charges paid</dt><dd id="cost-total"></dd></div>
+          <div id="cost-item"><dt>Charges, to nearest ₹100</dt><dd id="cost-total"></dd></div>
           <div><dt id="net-label">Net P&amp;L</dt><dd id="ledger-net"></dd></div>
         </dl>
       </div>
@@ -103,15 +103,11 @@
         <div class="ledger-filter"><label for="ledger-outcome">Outcome</label><select id="ledger-outcome"><option value="all">All outcomes</option><option value="gain">Profitable</option><option value="loss">Loss-making</option><option value="flat">Break-even</option></select></div>
         <div class="ledger-filter"><label for="ledger-date">Session date</label><select id="ledger-date"><option value="">All sessions</option></select></div>
         <button class="row-button" id="ledger-reset" type="button" data-icon="reset" disabled>Reset filters</button>
-        <span class="ledger-sort">Latest exit first</span>
+        <span class="ledger-sort">Latest first</span>
       </div>
       <div class="ledger" id="ledger-table" aria-busy="true"></div>
     </div></section>
   </main>
-  <dialog class="trade-dialog" id="trade-dialog" aria-labelledby="trade-dialog-title">
-    <div class="dialog-heading"><div><p class="kicker" id="trade-agent-name">Trade record</p><h2 id="trade-dialog-title">Trade details</h2><p class="trade-date" id="trade-dialog-date"></p></div><form method="dialog"><button class="icon-button dialog-close" type="submit" aria-label="Close trade details" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
-    <div class="dialog-body" id="trade-details"></div><div class="dialog-footer"><span>Simulated execution · INR</span><form method="dialog"><button class="button secondary" type="submit">Done</button></form></div>
-  </dialog>
   <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research · Paper trading only</p></div></footer>
 </body>
 </html>

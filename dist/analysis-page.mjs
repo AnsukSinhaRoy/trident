@@ -1,9 +1,9 @@
 import {icon} from './menus.mjs';
 import {withResearch, paperAccount} from './research.mjs';
 import {showAccount, showFamily} from './account-view.mjs?v=fixed-capital';
-import {calculatePerformance} from './metrics.mjs?v=session-net';
-import {researchMetrics} from './research-metrics.mjs';
-import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker} from './portfolio.mjs?v=ceryn';
+import {calculatePerformance} from './metrics.mjs?v=redacted';
+import {researchMetrics} from './research-metrics.mjs?v=redacted';
+import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker} from './portfolio.mjs?v=redacted';
 const $=id=>document.getElementById(id);
 const cash=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
 const money=n=>n==null?'—':cash.format(n);
@@ -11,7 +11,6 @@ const pct=n=>n==null?'—':`${(n*100).toFixed(1)}%`;
 const date=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const dayLabel=d=>date.format(new Date(d));
 const shortDate=d=>dayLabel(d).replace(/ \d{4}$/,'');
-const duration=n=>n==null?'—':n<60?`${n.toFixed(1)} min`:`${Math.floor(n/60)}h ${Math.floor(n%60)}m`;
 const terms=xs=>xs.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 const tone=n=>n>0?'gain':n<0?'loss':'';
 const signed=n=>`<span class="${tone(n)}">${money(n)}</span>`;
@@ -22,7 +21,7 @@ let pending = false;
 const query = new URLSearchParams(location.search);
 const requestedAgent = query.get('agent');
 const tickView = query.get('view') === 'ticks' || (!requestedAgent && !query.has('view')) ||
-  ['#daily','#sensitivity','#expectancy','#holding','#expiry'].includes(location.hash);
+  ['#daily','#sensitivity','#expectancy'].includes(location.hash);
 const summary = $('analysis-stats');
 const plots = new Map([[$('daily-chart'), 'bars'], [$('sensitivity-chart'), 'line']]);
 const chartLayout = new WeakMap();
@@ -76,7 +75,6 @@ function drawChart(el) {
   if(el._chartRead){el.removeEventListener('pointerover',el._chartRead);el.removeEventListener('focusin',el._chartRead);el.removeEventListener('pointerdown',el._chartRead);}el._chartRead=read;el.addEventListener('pointerover',read);el.addEventListener('focusin',read);el.addEventListener('pointerdown',read);
 }
 function table(headers,rows,caption){return `<table class="analysis-table"><caption class="sr-only">${caption}</caption><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<th scope="row">${v}</th>`:`<td data-label="${headers[i]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
-function groupTable(groups,caption){return table(['Group','Trades','Win rate','Net P&amp;L','Avg / trade'],groups.map(g=>[g.label,g.count,g.winRate==null?'—':`<div class="rate-cell"><span>${pct(g.winRate)}</span><span class="rate-track"><i style="width:${g.winRate*100}%"></i></span></div>`,g.count?signed(g.net):'—',g.count?signed(g.mean):'—']),caption);}
 function render(p,m){
   current=m;const n=p.trades.length;const first=m.daily[0].day,last=m.daily.at(-1).day;
   if (!p.backtest) $('archive-period').textContent=`${dayLabel(first)} – ${dayLabel(last)} · ${m.daily.length} sessions`;
@@ -101,15 +99,6 @@ function render(p,m){
   $('expectancy-insight').textContent=a.n?`After exclusion, the median across all retained trades is ${money(a.median)}; the median winning trade is ${money(a.medianWin)}. The adjusted mean is ${money(a.expectancy)} per trade. The mean and median describe different aspects of the trade outcomes.`:'No retained trades available.';
   const row=(label,key,fmt=money)=>[label,fmt(f[key]),fmt(a[key])];
   $('expectancy-table').innerHTML=table(['Statistic','Full sample','Without flagged trades'],[row('Closed trades','n',String),row('Winning trades','wins',String),row('Losing trades','losses',String),row('Break-even trades','flat',String),row('Win probability','pWin',pct),row('Loss probability','pLoss',pct),row('Mean winning payoff','meanWin'),row('Mean losing payoff','meanLoss'),row('Empirical expectancy / trade','expectancy'),row('Median net P&L / trade','median'),row('Median winning payoff','medianWin'),row('Median losing payoff','medianLoss'),row('Total net P&L','net')],'Trade outcome statistics');
-  $('holding-stats').innerHTML=terms([['Median holding time',duration(m.median)],['Mean holding time',duration(m.mean)],['Valid timestamps',`${m.holdingCount} / ${n}`]]);
-  $('holding-table').innerHTML=`<div class="analysis-table-wrap">${groupTable(m.holding,'Performance by holding period')}</div>`;
-  const short=m.holding.slice(0,3), long=m.holding.slice(3);
-  const shortN=short.reduce((a,g)=>a+g.count,0),longN=long.reduce((a,g)=>a+g.count,0);
-  const winRate=gs=>gs.reduce((a,g)=>a+(g.winRate??0)*g.count,0);
-  $('holding-insight').textContent=shortN&&longN?`In this archive, trades held under an hour had a ${pct(winRate(short)/shortN)} win rate (${shortN} trades), versus ${pct(winRate(long)/longN)} for trades held at least an hour (${longN} trades). Holding time is an observed outcome, not an independently controlled variable; this does not establish that longer holds improve performance.`:'Holding-period comparisons need trades in both duration groups.';
-  $('expiry').hidden=!m.expiryCount;$('expiry-link').hidden=!m.expiryCount;
-  $('behaviour-pair').classList.toggle('single-analysis',!m.expiryCount);
-  if(m.expiryCount)$('expiry-content').innerHTML=`<p class="data-coverage">Contract expiry coverage <strong>${m.expiryCount} / ${n} trades</strong></p><div class="analysis-table-wrap">${groupTable(m.expiry,'Performance by days to expiry')}</div>`;
   for (const plot of plots.keys()) {
     if (chartLayout.has(plot)) drawChart(plot);
     else nearby.observe(plot);
@@ -206,7 +195,6 @@ async function load() {
       : 'The performance archive could not be loaded.';
     if (!current && $('account').hidden) {
       $('archive-period').textContent = 'Archive unavailable';
-      $('expiry-link').hidden = true;
     }
   } finally {
     pending = false;

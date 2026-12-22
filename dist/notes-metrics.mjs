@@ -1,7 +1,7 @@
 // Research-note statistics derived from the published archives only.
 // Inputs: agents after calculatePerformance() and withResearch(). No strategy logic lives here.
 import {periodStats, fixedCapitalYears} from './research.mjs';
-import {entrySizes} from './portfolio.mjs';
+import {dailyPnl, neweyWest, robustness} from './robustness.mjs';
 
 const sum = xs => xs.reduce((a, b) => a + b, 0);
 const mean = xs => xs.length ? sum(xs) / xs.length : null;
@@ -24,27 +24,19 @@ export function correlation(a, b) {
   return da && db ? num / Math.sqrt(da * db) : null;
 }
 
-// A trade's premium at entry: bought or received, summed over every leg.
-export function entryPremium(trade) {
-  return sum((trade.fills ?? []).filter(f => f.stage === 'entry').map(f => f.units * f.price));
-}
-
-// Ten-point bins of net P&L as a share of entry premium, with open-ended tails.
+// Trade results in units of the model's own average loss, in half-unit bins with open tails.
+// The scale compares models without publishing where any of them places its exits.
 export const RETURN_BINS = (() => {
-  const bins = [{lo: -Infinity, hi: -0.4, label: '< −40%'}];
-  for (let lo = -40; lo < 100; lo += 10) {
-    const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
-    bins.push({lo: lo / 100, hi: (lo + 10) / 100, label: `${fmt(lo)} to ${fmt(lo + 10)}`});
-  }
-  bins.push({lo: 1, hi: Infinity, label: '≥ +100%'});
+  const text = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  const bins = [{lo: -Infinity, hi: -3, label: 'below −3×'}];
+  for (let lo = -3; lo < 5; lo += .5) bins.push({lo, hi: lo + .5, label: `${text(lo)}× to ${text(lo + .5)}×`});
+  bins.push({lo: 5, hi: Infinity, label: '+5× or more'});
   return bins;
 })();
 
 export function returnDistribution(trades) {
-  const values = trades.map(t => {
-    const premium = entryPremium(t);
-    return premium > 0 ? t.net / premium : null;
-  }).filter(v => v !== null);
+  const unit = -mean(trades.map(t => t.net).filter(n => n < 0));
+  const values = unit > 0 ? trades.map(t => t.net / unit) : [];
   return {
     count: values.length,
     worst: values.length ? Math.min(...values) : null,
@@ -76,10 +68,13 @@ function backtestNotes(backtest) {
     capital: backtest.start, averageAnnual: yearly.average, drawdownCapital: yearly.drawdownPct,
     years: yearly.years.map(({label, ret}) => ({label, ret})),
     tstat: s.sharpe === null ? null : s.sharpe * Math.sqrt((sessions - 1) / 252),
+    robustT: neweyWest(dailyPnl(backtest)),
     trades: backtest.trades, tradesPerSession: backtest.trades / sessions,
     winRate: backtest.trades ? backtest.wins / backtest.trades : null,
     payoff: avgWin && avgLoss ? avgWin / avgLoss : null,
-    chargeShare: backtest.gains ? backtest.fees / (s.net + backtest.fees) : null
+    chargeShare: backtest.gains ? backtest.fees / (s.net + backtest.fees) : null,
+    // How many times today's charges would have to grow before the profit was gone.
+    chargeMultiple: s.net > 0 && backtest.fees ? 1 + s.net / backtest.fees : null
   };
 }
 
@@ -89,12 +84,9 @@ function forwardNotes(agent) {
   const daily = agent.daily.map(d => d.net);
   const ranked = [...daily].sort((a, b) => b - a);
   const top = k => sum(ranked.slice(0, k));
-  const holds = trades.filter(t => Number.isFinite(t.entry) && Number.isFinite(t.exit)).map(t => (t.exit - t.entry) / 60);
-  const lots = trades.map(t => Math.max(...entrySizes(t).map(s => s.lots ?? 0))).filter(n => n > 0);
-  // Some ledger rows carry only a charge total; the component split uses itemised rows.
-  const breakdown = {};
-  const itemised = trades.filter(t => Object.keys(t.chargeBreakdown ?? {}).length);
-  for (const t of itemised) for (const [k, v] of Object.entries(t.chargeBreakdown)) breakdown[k] = (breakdown[k] ?? 0) + v;
+  // The archive publishes each model's charge total and its mix, not the charges on single trades.
+  const {chargeMix, itemised} = agent.totals;
+  const breakdown = Object.fromEntries(Object.entries(chargeMix).map(([k, share]) => [k, share * agent.fees]));
   return {
     first: agent.daily[0]?.day, last: agent.daily.at(-1)?.day,
     sessions: daily.length, trades: trades.length,
@@ -105,10 +97,9 @@ function forwardNotes(agent) {
     payoff: payoff(nets.filter(n => n > 0), nets.filter(n => n < 0)),
     sharpe: agent.sharpe,
     tstat: agent.sharpe === null ? null : agent.sharpe * Math.sqrt(daily.length / 252),
+    robustT: daily.length > 20 ? neweyWest(daily) : null,
     chargeShare: agent.gross > 0 ? agent.fees / agent.gross : null,
-    breakdown, itemised: itemised.length,
-    medianHold: median(holds),
-    lots: lots.length ? [Math.min(...lots), Math.max(...lots)] : null,
+    breakdown, itemised,
     markets: [...new Set(trades.map(t => t.underlying).filter(Boolean))],
     positiveSessions: daily.filter(n => n > 0.5).length,
     negativeSessions: daily.filter(n => n < -0.5).length,
@@ -120,14 +111,22 @@ function forwardNotes(agent) {
   };
 }
 
-const tradeKey = t => `${t.entry}|${t.underlying}|${t.strike}|${t.optionType}`;
+// Daily backtest P&L of two models on the sessions they share.
+function alignedPnl(a, b) {
+  const byDay = account => { const pnl = dailyPnl(account); return new Map(account.closes.map(([day], i) => [day, pnl[i]])); };
+  const da = byDay(a), db = byDay(b);
+  const days = [...da.keys()].filter(day => db.has(day));
+  return [days.map(day => da.get(day)), days.map(day => db.get(day))];
+}
 
 export function researchNotes(agents) {
   const models = agents.filter(a => a.hasResults || a.backtest).map(agent => ({
     key: agent.key, name: agent.name, family: agent.family,
     capital: agent.startingCapital ?? agent.backtest?.start,
     backtest: backtestNotes(agent.backtest),
-    forward: agent.hasResults ? forwardNotes(agent) : null
+    forward: agent.hasResults ? forwardNotes(agent) : null,
+    tests: agent.backtest ? robustness({backtest: agent.backtest, forwardNet: agent.net ?? null,
+      forwardSessions: agent.hasResults ? agent.daily.length : 0}) : null
   }));
   const live = agents.filter(a => a.hasResults);
   const pairs = [];
@@ -136,12 +135,11 @@ export function researchNotes(agents) {
     const byDay = agent => new Map(agent.daily.map(d => [d.day, d.net / agent.startingCapital]));
     const da = byDay(a), db = byDay(b);
     const days = [...da.keys()].filter(d => db.has(d));
-    const keysA = new Set(a.trades.map(tradeKey)), keysB = new Set(b.trades.map(tradeKey));
-    const shared = [...keysA].filter(k => keysB.has(k)).length;
     pairs.push({
       a: a.key, b: b.key, aName: a.name, bName: b.name, days: days.length,
       rho: correlation(days.map(d => da.get(d)), days.map(d => db.get(d))),
-      shared, aTrades: a.trades.length, bTrades: b.trades.length
+      backtestRho: a.backtest && b.backtest ? correlation(...alignedPnl(a.backtest, b.backtest)) : null,
+      shared: a.shared[b.key] ?? 0, aTrades: a.trades.length, bTrades: b.trades.length
     });
   }
   const totals = {trades: 0, itemised: 0, fees: 0, gross: 0, backtestTrades: 0, breakdown: {}};

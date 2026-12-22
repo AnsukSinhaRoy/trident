@@ -26,8 +26,9 @@ test('payoff distribution bins every trade exactly once', () => {
     assert.equal(d.bins.reduce((s, b) => s + b.count, 0), d.count);
     assert.equal(d.count, m.forward.trades);
   }
-  const t = {net: -50, fills: [{stage: 'entry', units: 10, price: 10}, {stage: 'exit', units: 10, price: 5}]};
-  assert.equal(returnDistribution([t]).median, -0.5);
+  // Results are scaled by the average loss (here 50), never by premium or price.
+  const d = returnDistribution([{net: -40}, {net: -60}, {net: 100}]);
+  assert.deepEqual([d.worst, d.median, d.best], [-1.2, -0.8, 2]);
 });
 
 test('backtest notes agree with the published five-year figures', () => {
@@ -45,11 +46,9 @@ test('forward notes reconcile with the ledger totals', () => {
     assert.equal(f.trades, a.trades.length);
     assert.ok(Math.abs(f.net - a.net) < 0.01);
     assert.ok(Math.abs(f.netExTopFive + [...a.daily.map(d => d.net)].sort((x, y) => y - x).slice(0, 5).reduce((s, v) => s + v, 0) - a.net) < 0.01);
-    const itemised = a.trades.filter(t => Object.keys(t.chargeBreakdown ?? {}).length);
-    assert.equal(f.itemised, itemised.length);
+    // Shares are published to three decimals, so the parts can miss the total by a few tenths of a percent.
     const parts = Object.values(f.breakdown).reduce((s, v) => s + v, 0);
-    const charged = itemised.reduce((s, t) => s + t.charges, 0);
-    assert.ok(Math.abs(parts - charged) < itemised.length * 0.01 + 1, `${a.key} itemised components sum to their charges`);
+    assert.ok(Math.abs(parts / a.fees - 1) < 0.004, `${a.key} charge mix covers the total`);
   }
   assert.ok(Math.abs(notes.totals.fees - agents.reduce((s, a) => s + a.fees, 0)) < 0.01);
 });
