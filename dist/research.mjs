@@ -63,6 +63,35 @@ export function periodStats({start, closes}) {
   };
 }
 
+// Every stretch below a previous closing peak, deepest first. `recovered` is null while it is open.
+export function drawdowns({start, closes}) {
+  const spells = [];
+  let peak = start, from = -1, trough = null;
+  const day = i => i < 0 ? null : closes[i][0];
+  const close = (at, recovered) => {
+    if (trough === null) return;
+    const depth = closes[trough][1] - peak;
+    spells.push({peak: day(from), trough: day(trough), recovered: recovered ? day(at) : null,
+      depth, ofPeak: depth / peak, ofCapital: depth / start, sessions: at - from});
+  };
+  closes.forEach(([, value], i) => {
+    if (value >= peak) {
+      close(i, true);
+      peak = value;
+      from = i;
+      trough = null;
+    } else if (trough === null || value < closes[trough][1]) trough = i;
+  });
+  close(closes.length - 1, false);
+  return spells.sort((a, b) => a.depth - b.depth);
+}
+
+// Balance below the running peak at each close, in rupees.
+export function underwater({start, closes}) {
+  let peak = start;
+  return closes.map(([day, value]) => { peak = Math.max(peak, value); return [day, value - peak]; });
+}
+
 export function periods({start, closes}, mode) {
   const anniversary = closes[0][0].slice(5);
   const groups = new Map();
@@ -91,8 +120,10 @@ export function periods({start, closes}, mode) {
   });
 }
 
-export const percent = (n, digits = 1) => (n * 100).toFixed(digits) + '%';
-export const inr = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0}).format;
+const minus = text => text.replace('-', '−');
+const rupees = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0});
+export const percent = (n, digits = 1) => minus((n * 100).toFixed(digits)) + '%';
+export const inr = n => minus(rupees.format(n));
 
 
 export function navSeries({start, closes}) {

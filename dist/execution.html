@@ -7,16 +7,41 @@
   <meta name="theme-color" content="#f7f9fb">
   <title>Execution methodology · Ceryn</title>
 
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=ceryn">
-  <link rel="stylesheet" href="styles.css?v=ceryn">
-  <link rel="stylesheet" href="design-system.css?v=controls-2">
-  <link rel="stylesheet" href="midnight.css?v=research-nav">
+  <link rel="canonical" href="execution.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ceryn">
+  <meta property="og:title" content="Execution methodology · Ceryn">
+  <meta property="og:description" content="How orders are filled, how costs are modeled, and the public trade ledger.">
+  <meta property="og:url" content="execution.html">
+  <meta property="og:image" content="social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ceryn: automated options trading research">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="design-system.css">
+  <link rel="stylesheet" href="midnight.css">
   <link rel="stylesheet" href="art-direction.css">
   <link rel="stylesheet" href="research-banner.css">
-  <link rel="stylesheet" href="publication.css?v=redacted">
-  <script type="module" src="site.js?v=redacted"></script>
-  <script type="module" src="interface.js?v=menus"></script>
-  <link rel="stylesheet" href="controls.css?v=controls-2">
+  <link rel="stylesheet" href="publication.css">
+  <script type="module" src="banner-field.mjs"></script>
+  <script type="module" src="site.js"></script>
+  <script type="module" src="cost-example.mjs"></script>
+  <script type="module" src="fill-demo.mjs"></script>
+  <script type="module" src="interface.js"></script>
+  <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="type.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="modulepreload" href="menus.mjs">
+  <link rel="modulepreload" href="emblems.mjs">
+  <link rel="modulepreload" href="research.mjs">
+  <link rel="modulepreload" href="metrics.mjs">
+  <link rel="modulepreload" href="portfolio.mjs">
+  <link rel="modulepreload" href="cost-model.mjs">
+  <link rel="modulepreload" href="motion.mjs">
+  <link rel="modulepreload" href="page-motion.mjs">
+  <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,9 +65,23 @@
 
     <section class="section methodology" aria-labelledby="method-title"><div class="wrap">
       <header class="section-heading execution-method-heading" data-reveal><p class="kicker">Five-year backtests</p><h2>How returns are measured</h2>
-        <p>Each model ran on one-minute NIFTY options data from 27 May 2021 to 27 May 2026. The reports use the last marked account value each trading day, including days without trades. Returns include simulated slippage and charges.</p>
+        <p>Each backtest ran on one-minute NIFTY options data from 27 May 2021 to 27 May 2026. The reports use the last marked account value each trading day, including days without trades. Returns include simulated slippage and charges. The order-book fill rules below describe the later tick records.</p>
         <p>For comparison, Trident 1’s original daily profit and loss is applied to ₹5 lakh with trade sizes unchanged. The later tick simulations start with separate balances and use recorded order books. Their results never carry forward from the backtest. Select a model in the trade ledger to see its recorded sessions and results.</p></header>
       <header class="section-heading" data-reveal><p class="kicker">Real-time tick execution</p><h2 id="method-title">How orders are filled</h2><p>The simulator evaluates incoming ticks against a shared fill model. Each model has its own recorded results.</p></header>
+      <section class="night-panel fill-demo" aria-labelledby="fill-title">
+        <div class="fill-story">
+          <header><p class="kicker">Watch one order</p><h3 id="fill-title">From decision to fill</h3></header>
+          <ol id="fill-steps">
+            <li><button type="button"><strong>Decision</strong><span>The model decides to buy. The best ask at this moment becomes the benchmark.</span></button></li>
+            <li><button type="button"><strong>50 milliseconds</strong><span>The order travels. The book can change before it lands. Here, someone else takes the best ask.</span></button></li>
+            <li><button type="button"><strong>Walking the book</strong><span>The order takes the cheapest ask left, then the next, and weights its price by the quantity at each level.</span></button></li>
+            <li><button type="button"><strong>Waiting for depth</strong><span>The displayed depth runs out. The rest of the order waits for a fresh snapshot, then continues.</span></button></li>
+            <li><button type="button"><strong>Slippage</strong><span>The average fill price minus the benchmark, times the units filled, is what the order cost to execute.</span></button></li>
+          </ol>
+          <div class="fill-foot"><button type="button" class="button primary" id="fill-play" hidden>Play again</button><p>An illustration of the rules. The sizes are invented.</p></div>
+        </div>
+        <canvas id="fill-canvas" role="img" aria-label="Illustrated buy order: it leaves after the decision, reaches the exchange 50 milliseconds later, fills against several ask levels, waits once for more depth, and ends at an average price above the benchmark."></canvas>
+      </section>
       <div class="methods-grid" data-reveal>
         <article class="model-card"><h3>Timing</h3>
           <p>The agent evaluates each index tick. The model assumes an order reaches the exchange <strong>50 ms after the decision</strong>. It uses the latest order-book update for that contract received after the decision and by the time the order arrives.</p>
@@ -70,6 +109,19 @@
           <div><dt>GST</dt><dd>18% of brokerage plus exchange and SEBI fees.</dd></div>
         </dl>
         <p class="cost-note">The cost model uses the rates shown here. Long options settled in the money at expiry use a separate exercise STT of 0.125% on settlement value.</p>
+        <div class="cost-example" aria-labelledby="example-title" role="group">
+          <form id="cost-example-form">
+            <h4 id="example-title">Try the cost model</h4>
+            <p>Round numbers chosen for illustration. They are not taken from any Ceryn model.</p>
+            <div class="example-fields">
+              <label for="example-buy">Buy price, ₹<input id="example-buy" type="number" inputmode="decimal" min="0.05" max="10000" step="0.05" value="100" required></label>
+              <label for="example-sell">Sell price, ₹<input id="example-sell" type="number" inputmode="decimal" min="0" max="10000" step="0.05" value="110" required></label>
+              <label for="example-units">Units<input id="example-units" type="number" inputmode="numeric" min="1" max="100000" step="1" value="1000" required></label>
+            </div>
+            <p id="example-error" class="example-error" role="alert" hidden>Enter prices in steps of ₹0.05 up to ₹10,000 and a whole number of units.</p>
+          </form>
+          <div><dl id="example-charges"></dl><p id="example-summary" aria-live="polite"></p></div>
+        </div>
       </section>
       <div class="session-panel" data-reveal>
         <div><p class="kicker">Trading session · IST</p><h2>09:15–15:30</h2><p>The agent processes live ticks throughout the regular market session. It makes decisions and simulates fills during the session. Closing NAV is published after the close.</p></div>
@@ -108,6 +160,10 @@
       <div class="ledger" id="ledger-table" aria-busy="true"></div>
     </div></section>
   </main>
-  <footer><div class="wrap footer-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research · Paper trading only</p></div></footer>
+  <footer><div class="wrap footer-grid">
+    <div class="footer-about-site"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Ceryn</a><p>Independent research into automated options trading. Paper trading only.</p></div>
+    <nav class="footer-links" aria-label="Footer"><a href="performance.html">Performance</a><a href="execution.html#ledger">Trade ledger</a><a href="research.html">Research notes</a><a href="research.html#lab">Stress lab</a><a href="execution.html">Methodology</a><a href="about.html">About the creator</a></nav>
+    <p class="footer-note">All results come from simulations. They are not investment advice, an offer or a forecast, and simulated performance does not predict future results.</p>
+  </div></footer>
 </body>
 </html>

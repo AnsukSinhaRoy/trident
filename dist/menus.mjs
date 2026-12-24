@@ -14,6 +14,7 @@ const icons = {
   chart: 'M3 19h18M4 15l6-6 5 4 6-8',
   decline: 'M3 19h18M4 6l6 6 5-4 6 8',
   ledger: 'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4',
+  play: 'M7 4.5v15l12-7.5z',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2'
 };
 

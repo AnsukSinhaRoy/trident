@@ -10,12 +10,12 @@ The first agent was deployed on 7 September 2026 for evaluation using live marke
 
 This repository contains the public research observatory for Ceryn. It is intended to document the performance of individual agents over time and provide a basis for comparing future iterations.
 
-- **Performance** includes interactive closing balances, drawdowns, closing NAV comparisons in rupees, annual growth, monthly returns and risk statistics.
-- **Execution** describes simulation assumptions and transaction costs. All three tick reports include daily P&L, sensitivity analysis and the interactive ledger.
+- **Performance** includes interactive closing balances, drawdowns, closing NAV comparisons in rupees, annual growth, monthly returns, the five deepest drawdowns with recovery times, and risk statistics. Daily closes can be downloaded as CSV.
+- **Execution** describes simulation assumptions and transaction costs, with a calculator that applies the published charges to any round trip. All three tick reports include daily P&L, sensitivity analysis and the interactive ledger.
 - **Models** groups versions by family and links separately to one-minute backtests and later tick simulations.
-- **Research notes** opens with a one-minute summary of six questions and plain answers, each linked to its evidence. The full notes cover the research question, design principles, model evolution, validation and limitations, six findings from the published archives, and six robustness tests: sampling error, selection, drawdown path luck, fragility, stability through time, and forward plausibility. Each test states its answer first, with the method and its blind spots in an expandable section.
+- **Research notes** opens with a one-minute summary of six questions and plain answers, each linked to its evidence. The full notes cover the research question, design principles, model evolution, validation and limitations, six findings from the published archives, and eight robustness tests: sampling error, selection, drawdown path luck, fragility, stability through time, forward plausibility, unequal risk, and time spent below a previous peak. Each test states its answer first, with the method and its blind spots in an expandable section. A stress lab then lets readers raise costs, remove the best sessions, shrink the edge or assume more strategies were tried, and see what is left.
 
-Trident 2 opens by default. The two Trident agents start at ₹5 lakh and Kestrel 1 at ₹15 lakh in each window. Trident 1’s original ₹10 lakh historical run is rebased to ₹5 lakh by retaining every daily rupee change and recalculating all balance-based statistics. No trades were resized or rerun. The five-year report uses daily closing equity after costs, including flat sessions. Each run year starts on 27 May and the last year includes 27 May 2026. Calendar years are also available. The maximum drawdown percentage corresponds to the largest rupee decline from a closing peak. The paper trading overview additionally includes intraday marks.
+Trident 2 opens by default. The two Trident agents start at ₹5 lakh and Kestrel 1 at ₹15 lakh in each window. Trident 1’s original ₹10 lakh historical run is rebased to ₹5 lakh by retaining every daily rupee change and recalculating all balance-based statistics. No trades were resized or rerun. The five-year report uses daily closing equity after costs, including flat sessions. Each run year starts on 27 May and the last year includes 27 May 2026. Calendar years are also available. The maximum drawdown percentage corresponds to the largest rupee decline from a closing peak. The paper trading record also notes the deepest fall including intraday marks, where they were recorded.
 
 The repository does not contain the trading engine, proprietary strategy logic, market-data acquisition infrastructure or raw tick datasets. The animated decision-engine visualization is illustrative.
 
@@ -29,11 +29,17 @@ With Python 3 installed, run the following from the repository root:
 python preview.py
 ```
 
+The preview sends the security headers from `vercel.json`, so anything the content policy would block in production is blocked locally too. Add `--port 8000 --no-browser` to choose a port or skip opening a window.
+
 Alternatively, run `python -m http.server 8000 --bind 127.0.0.1 --directory dist` and open `http://localhost:8000` in a browser. On Windows, `Preview Trident.cmd` can also be used.
 
 ## Deployment
 
 The included `vercel.json` configures Vercel to serve the static `dist/` directory. Import the GitHub repository into Vercel, use the repository root, and deploy with the supplied configuration. No install or build command is needed.
+
+Link previews and the sitemap need the site's own address. After the first deployment, or if the domain changes, run `python tools/set_site_url.py https://your-domain` and commit the result. Until then, most apps will show a shared link without its preview image.
+
+The content policy in `vercel.json` allows scripts, data and images from the site itself only. Update it before adding analytics, fonts or anything else hosted elsewhere.
 
 ## Repository structure
 
@@ -52,8 +58,27 @@ trident/
 │   ├── research-metrics.mjs   # Additional empirical analysis
 │   ├── notes-metrics.mjs      # Statistics behind the research notes
 │   ├── robustness.mjs         # Bootstrap, deflated Sharpe, Newey–West and fragility tests
-│   ├── notes-charts.mjs       # Interval and line charts for the notes
+│   ├── notes-charts.mjs       # Interval, line, range, depth, trim and slope charts
+│   ├── notes-deal.mjs         # The bootstrap behind Tests 1 and 3, dealt on screen
+│   ├── notes-lab.mjs          # Stress lab
+│   ├── cost-model.mjs         # Published charge schedule for one round trip
+│   ├── export-csv.mjs         # Daily closes as a spreadsheet
+│   ├── fill-demo.mjs          # Illustrated order fill on the methodology page
+│   ├── motion.mjs             # Shared motion: the pulse that draws charts, morphs and bars
+│   ├── page-motion.mjs        # Section reveals, sliding selectors and chapter navigation
+│   ├── banner-field.mjs       # Animated banners on the inner pages
+│   ├── motion.css             # Styles for the above
+│   ├── type.css               # One heading scale for every page
+│   ├── charts.css             # Chart marks and legend keys
+│   ├── print.css              # Paper version of every page
+│   ├── 404.html
 │   └── ...                    # Interface, charts and visualization
+├── tests/
+├── tools/
+│   ├── export_ticks.py        # Redacts and publishes the tick ledgers
+│   ├── export_research.py     # Publishes the five-year backtests
+│   ├── verify_archive.py      # Recalculates the headline figures independently
+│   └── set_site_url.py        # Writes the live address into link previews
 ├── preview.py
 ├── Preview Trident.cmd
 └── vercel.json
@@ -71,7 +96,7 @@ Use `performance.html?agent=trident-2&compare=family` for a side-by-side compari
 
 Run `python tools/export_research.py --help` for the required directory order. Supply the three completed one-minute run directories. The exporter checks capital, dates, status and closing balances, then writes only agent identities, daily account closes and summary figures to `dist/data/research.json`. Store all source directories outside this repository. Routine ledger updates do not require this export.
 
-Run `node --test tests/research.test.mjs tests/notes.test.mjs tests/robustness.test.mjs` and `python -m unittest discover tests` to check the published figures, redaction, export format and research-note statistics. When replacing historical data, verify updated expectations against the source overview.
+Run `node --test tests/*.test.mjs` and `python -m unittest discover tests` to check the published figures, redaction, export format, research-note statistics and page links. The Python suite also recalculates the headline statistics without using any of the site's code and fails if the two versions disagree. Run `python tools/verify_archive.py` to see those figures. GitHub runs the same checks on every push. When replacing historical data, verify updated expectations against the source overview.
 
 ### Returns on fixed capital
 
@@ -81,7 +106,7 @@ In the backtests, position sizes do not grow with the balance, so profits are in
 
 `research.html` is written to show the work behind the results without disclosing strategy logic. Its narrative describes markets traded and measured outcomes. Position sizes, holding times and exit levels are left out: trade results are scaled by each model's average loss rather than by premium, and the published archive contains no contract or timing details. The robustness tests use only daily net P&L. Resampling uses a fixed seed, so every visitor sees the same figures for the same archive. The statistics are tested against synthetic data with known answers.
 
-Every figure on the page, and the three figures in the homepage teaser, is recomputed from `portfolio.json` and `research.json` on load, so the notes stay current when the ledgers are refreshed. Review the narrative sentences when a new model is added or when the findings change direction.
+Every figure on the page, and the figures and chart in the homepage teaser, is recomputed from `portfolio.json` and `research.json` on load, so the notes stay current when the ledgers are refreshed. Review the narrative sentences when a new model is added or when the findings change direction.
 
 ## Research scope
 

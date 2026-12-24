@@ -1,7 +1,7 @@
 // Research-note statistics derived from the published archives only.
 // Inputs: agents after calculatePerformance() and withResearch(). No strategy logic lives here.
-import {periodStats, fixedCapitalYears} from './research.mjs';
-import {dailyPnl, neweyWest, robustness} from './robustness.mjs';
+import {periodStats, fixedCapitalYears, drawdowns, underwater} from './research.mjs';
+import {dailyPnl, neweyWest, robustness, blendSharpe} from './robustness.mjs';
 
 const sum = xs => xs.reduce((a, b) => a + b, 0);
 const mean = xs => xs.length ? sum(xs) / xs.length : null;
@@ -88,7 +88,7 @@ function forwardNotes(agent) {
   const {chargeMix, itemised} = agent.totals;
   const breakdown = Object.fromEntries(Object.entries(chargeMix).map(([k, share]) => [k, share * agent.fees]));
   return {
-    first: agent.daily[0]?.day, last: agent.daily.at(-1)?.day,
+    first: agent.daily[0]?.day, last: agent.daily.at(-1)?.day, days: agent.daily.map(d => d.day),
     sessions: daily.length, trades: trades.length,
     tradesPerSession: daily.length ? trades.length / daily.length : null,
     net: agent.net, gross: agent.gross, fees: agent.fees,
@@ -119,14 +119,31 @@ function alignedPnl(a, b) {
   return [days.map(day => da.get(day)), days.map(day => db.get(day))];
 }
 
-export function researchNotes(agents) {
+// Time spent below a previous peak in the backtest.
+function waiting(backtest) {
+  const spells = drawdowns(backtest), depth = underwater(backtest);
+  return {
+    longest: spells.reduce((a, b) => b.sessions > a.sessions ? b : a, spells[0]),
+    open: spells.find(spell => !spell.recovered) ?? null,
+    below: depth.filter(([, value]) => value < -.5).length / depth.length,
+    depth: depth.map(([day, value]) => [day, value / backtest.start])
+  };
+}
+
+// The slower tests for one model. The page runs these one model at a time so it stays responsive.
+export function modelTests(agent) {
+  if (!agent.backtest) return null;
+  return {...robustness({backtest: agent.backtest, forward: agent.hasResults ? agent.daily.map(d => d.net) : []}),
+    waiting: waiting(agent.backtest)};
+}
+
+export function researchNotes(agents, {tests = true} = {}) {
   const models = agents.filter(a => a.hasResults || a.backtest).map(agent => ({
     key: agent.key, name: agent.name, family: agent.family,
     capital: agent.startingCapital ?? agent.backtest?.start,
     backtest: backtestNotes(agent.backtest),
     forward: agent.hasResults ? forwardNotes(agent) : null,
-    tests: agent.backtest ? robustness({backtest: agent.backtest, forwardNet: agent.net ?? null,
-      forwardSessions: agent.hasResults ? agent.daily.length : 0}) : null
+    tests: tests ? modelTests(agent) : null
   }));
   const live = agents.filter(a => a.hasResults);
   const pairs = [];
@@ -142,6 +159,17 @@ export function researchNotes(agents) {
       shared: a.shared[b.key] ?? 0, aTrades: a.trades.length, bTrades: b.trades.length
     });
   }
+  // Would holding the models together help? Each is scaled to the same volatility first.
+  const tested = agents.filter(a => a.backtest);
+  const blend = keys => {
+    const chosen = keys.map(key => tested.find(a => a.key === key)?.backtest);
+    if (chosen.some(b => !b)) return null;
+    const shared = chosen.map(b => new Map(b.closes.map(([day], i) => [day, i])));
+    const days = [...shared[0].keys()].filter(day => shared.every(m => m.has(day)));
+    return blendSharpe(chosen.map((b, j) => { const pnl = dailyPnl(b); return days.map(day => pnl[shared[j].get(day)]); }));
+  };
+  const blends = [['trident-1'], ['trident-2'], ['kestrel-1'], ['trident-2', 'kestrel-1'], ['trident-1', 'trident-2', 'kestrel-1']]
+    .map(keys => ({keys, sharpe: blend(keys)})).filter(b => b.sharpe !== null);
   const totals = {trades: 0, itemised: 0, fees: 0, gross: 0, backtestTrades: 0, breakdown: {}};
   for (const m of models) {
     totals.backtestTrades += m.backtest?.trades ?? 0;
@@ -153,6 +181,6 @@ export function researchNotes(agents) {
     for (const [k, v] of Object.entries(m.forward.breakdown)) totals.breakdown[k] = (totals.breakdown[k] ?? 0) + v;
   }
   const sessions = Math.max(0, ...models.map(m => m.forward?.sessions ?? 0));
-  return {models, pairs, totals, sessions,
+  return {models, pairs, blends, totals, sessions,
     first: models.find(m => m.forward)?.forward.first, last: models.find(m => m.forward)?.forward.last};
 }

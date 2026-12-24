@@ -149,7 +149,7 @@ figcaption { display: flex; justify-content: space-between; gap: 6px 15px; flex-
 .cost-band { display: flex; justify-content: space-between; align-items: center; gap: 12px 30px; padding: 17px 23px; background: #eae4d6; }
 .cost-band h3 { font-size: 18px; letter-spacing: -.035em; }
 .cost-band p { margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 1.45; }
-.cost-band > div:last-child { flex: 0 0 auto; }
+.cost-band > div:last-child:not(:first-child) { flex: 0 0 auto; }
 .cost-label { display: block; font-size: 13px; color: var(--muted); }
 .cost-band strong { display: block; font-size: 21px; }
 .cost-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -200,7 +200,6 @@ footer { padding-block: 23px; color: #e6e2d3; background: var(--night); border-t
 @media (prefers-reduced-motion: no-preference) {
   .hero-copy { animation: reveal .65s cubic-bezier(.22,.73,.27,1) both; }
   .hero-art { animation: reveal .8s .06s ease-out both; }
-  .revealed { animation: reveal .55s cubic-bezier(.2,.7,.25,1) both; }
   @keyframes reveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 }
 /* Give the overview more room on desktop without stretching the mobile layout. */
@@ -409,7 +408,9 @@ footer { padding-block: 23px; color: #e6e2d3; background: var(--night); border-t
 .series-full { stroke: #9e713c; }.series-adjusted { stroke: #34775e; stroke-dasharray: 6 4; }
 .chart-hit { fill: transparent; outline: none; }.chart-hit:hover,.chart-hit:focus { fill: #80511e18; }
 .chart-unit { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.analysis-legend { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
+.analysis-legend { display: flex; gap: 6px 16px; align-items: center; flex-wrap: wrap; }
+.analysis-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.analysis-legend > [hidden] { display: none; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .swatch.full-line { width: 19px; height: 3px; background: #9e713c; }.swatch.adjusted-line { width: 19px; height: 0; border-top: 2px dashed #34775e; }
 .chart-reading { min-height: 1.4em; color: var(--muted); font-size: 12px; margin-top: 8px; }
@@ -518,7 +519,7 @@ a:focus-visible,button:focus-visible,canvas:focus-visible,summary:focus-visible 
 @media(prefers-reduced-motion:no-preference) {
   .diagram-flow { animation: diagram-trace 10s linear infinite; }
   .diagram-ring { transform-origin: 270px 144px; animation: diagram-pulse 5s ease-in-out infinite; }
-  .hero-copy,.hero-art,.revealed { animation: journal-enter .45s ease-out both; }
+  .hero-copy,.hero-art { animation: journal-enter .45s ease-out both; }
   @keyframes journal-enter { from {opacity: 0; transform: translateY(5px);} to {opacity:1; transform:translateY(0);} }
   @keyframes diagram-trace { to {stroke-dashoffset: -538;} }
   @keyframes diagram-pulse { 0%,100% {opacity:.3; transform:scale(.9);} 50% {opacity:.85; transform:scale(1.12);} }
@@ -829,16 +830,8 @@ body { user-select:none; -webkit-user-select:none; }
  .analysis-stats>div:hover,.metric-grid>div:hover,.mini-stats>div:hover{background-color:#eaf1f8}
 }
 @media(prefers-reduced-motion:no-preference){
- .revealed{animation:observatory-enter .58s cubic-bezier(.2,.7,.25,1) both}
- .revealed>.chart-card,.revealed>.result-summary,.revealed>.agent-card,.revealed>.model-card{animation:observatory-enter .62s .08s cubic-bezier(.2,.7,.25,1) both}
- .revealed>.chart-card:nth-child(2),.revealed>.result-summary{animation-delay:.15s}
- .revealed:is(.metric-grid,.analysis-stats)>div{animation:stat-arrive .45s ease-out both;animation-delay:calc(var(--motion-index,0)*65ms)}
- .revealed .rate-track i{transform-origin:left;animation:rate-fill .75s .12s ease-out both}
  .button svg{transition:transform .22s ease}.button:hover svg{transform:translateX(3px)}
- .performance-analysis-cta.revealed::before,.analysis-next.revealed::before,.analysis-hero::before{animation:orbital-arrive 1.8s ease-out both}
- @keyframes observatory-enter{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
- @keyframes stat-arrive{from{opacity:.15}to{opacity:1}}
- @keyframes rate-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+ .performance-analysis-cta::before,.analysis-next::before,.analysis-hero::before{animation:orbital-arrive 1.8s ease-out both}
  @keyframes orbital-arrive{from{opacity:.15;transform:translateY(-50%) scale(.86)}to{opacity:1;transform:translateY(-50%) scale(1)}}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

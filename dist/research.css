@@ -45,7 +45,8 @@
 #account { font-variant-numeric: tabular-nums; }
 #account p, #curve-caption { color: var(--muted); font-size: 14px; line-height: 1.55; }
 #account h2 { font-size: clamp(1.4rem,2.4vw,2rem); font-weight: 630; letter-spacing: -.035em; }
-.account-headlines { grid-template-columns: repeat(6,auto); padding: 17px 0 24px; }
+.account-headlines { grid-template-columns: repeat(5,auto); padding: 17px 0 24px; }
+#account .account-headlines .term-note { margin-top: 3px; font-size: 13px; font-weight: 450; letter-spacing: 0; line-height: 1.4; color: var(--muted); }
 #account .account-headlines dd { font-size: clamp(1.15rem,1.95vw,1.8rem); }
 .account-figure { background: var(--surface); padding: clamp(14px,2vw,28px); border: 1px solid var(--line); border-radius: 16px; }
 #curve { touch-action: pan-y; cursor: crosshair; user-select: none; }
@@ -53,23 +54,25 @@
 #curve text { font-size: 12px; fill: var(--muted); }
 #curve-reading { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); margin-block: 12px; font-size: 14px; }
 #curve-caption { margin-top: 10px; font-size: 13px; }
-#annual, #monthly, .account-details { margin-top: clamp(32px,4vw,60px); }
-#annual-basis, #monthly-note { margin-block: 8px 18px; }
+#annual, #monthly, #drawdowns, .account-details { margin-top: clamp(32px,4vw,60px); }
+#annual-basis, #monthly-note, #drawdowns-note { margin-block: 8px 18px; }
 #months > div { display: grid; grid-template-columns: repeat(13,1fr); gap: 4px; margin-bottom: 4px; align-items: center; font-size: clamp(12px,1vw,15px); }
 #months span { padding: 12px 0; text-align: center; border-radius: 4px; background: color-mix(in srgb, var(--tone) var(--tint), var(--surface)); }
 #months .month-head { color: var(--muted); font-weight: 600; }
 #months b { position: absolute; clip-path: inset(50%); }
-#annual-table table { width: 100%; border-collapse: collapse; text-align: right; font-size: clamp(13px,1.1vw,16px); }
-#annual-table :is(th,td) { border-bottom: 1px solid var(--line); padding: 16px 8px; text-align: right; white-space: nowrap; }
-#annual-table th:first-child { text-align: left; padding-left: 0; }
-#annual-table thead th { color: var(--muted); font-weight: 550; font-size: 13px; }
-#annual-table small { color: var(--muted); font-size: .86em; }
-#annual-table span { display: inline-block; min-width: 7em; font-weight: 660; }
-#annual-table span.negative { color: var(--negative); }
-#annual-table span.positive { color: var(--positive); }
-#annual-table i { display: block; margin-top: 4px; height: 4px; background: currentColor; border-radius: 3px; }
-#annual-table tbody tr:hover { background: var(--soft); }
+.account-table table { width: 100%; border-collapse: collapse; text-align: right; font-size: clamp(13px,1.1vw,16px); }
+.account-table :is(th,td) { border-bottom: 1px solid var(--line); padding: 16px 8px; text-align: right; white-space: nowrap; }
+.account-table th:first-child { text-align: left; padding-left: 0; }
+.account-table thead th { color: var(--muted); font-weight: 550; font-size: 13px; }
+.account-table small { color: var(--muted); font-size: .86em; }
+.account-table span { display: inline-block; min-width: 7em; font-weight: 660; }
+.account-table span.negative { color: var(--negative); }
+.account-table span.positive { color: var(--positive); }
+.account-table i { display: block; margin: 4px 0 0 auto; height: 4px; background: currentColor; border-radius: 3px; transform-origin: right; }
+.account-table tbody tr:hover { background: var(--soft); }
 #risk-stats { grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 18px 0; padding: 22px 0; border-block: 1px solid var(--line); }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 18px; }
+.account-actions[hidden] { display: none; }
 .account-details details { margin: 18px 0 24px; }
 .account-details details p { margin: 10px 15px; max-width: 94ch; }
 @media (max-width: 960px) {
@@ -78,14 +81,14 @@
   #months strong { grid-column: 1/-1; font-size: 14px; }
   #months b { position: static; clip-path: none; display: block; font-size: 11px; font-weight: 550; }
   .account-headlines { grid-template-columns: repeat(3,1fr); }
-  #annual-table thead { position:absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  #annual-table :is(table,tbody,tfoot) { display: block; }
-  #annual-table :is(tbody,tfoot) tr { display:grid; grid-template-columns: repeat(4,1fr); gap: 15px; padding-block: 18px; border-top: 1px solid var(--line); }
-  #annual-table :is(tbody,tfoot) :is(th,td) { padding: 0; border: none; text-align: left; font-size: 15px; }
-  #annual-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
-  #annual-table :is(tbody,tfoot) th { font-size: 18px; align-self: center; }
-  #annual-table small { display: block; font-size: 12px; }
-  #annual-table tfoot td:empty { display: none; }
+  .account-table thead { position:absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .account-table :is(table,tbody,tfoot) { display: block; }
+  .account-table :is(tbody,tfoot) tr { display:grid; grid-template-columns: repeat(4,1fr); gap: 15px; padding-block: 18px; border-top: 1px solid var(--line); }
+  .account-table :is(tbody,tfoot) :is(th,td) { padding: 0; border: none; text-align: left; font-size: 15px; }
+  .account-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .account-table :is(tbody,tfoot) th { font-size: 18px; align-self: center; }
+  .account-table small { display: block; font-size: 12px; }
+  .account-table tfoot td:empty { display: none; }
 }
 @media (max-width: 680px) {
   #months > div { grid-template-columns: repeat(4,1fr); }
@@ -96,10 +99,14 @@
   .view-switch button { font-size: 12px; padding: 0 4px; }
   #curve text { font-size: 10px; }
   #curve-reading { display: grid; grid-template-columns: auto auto; gap: 5px; font-size: 12px; }
-  #annual-table :is(tbody,tfoot) tr { grid-template-columns: repeat(2,1fr); gap: 12px; }
-  #annual-table :is(tbody,tfoot) th { font-size: 21px; }
-  #annual-table span { min-width: 80%; }
-  #annual-table small { display: inline; }
+  .account-table :is(tbody,tfoot) tr { grid-template-columns: repeat(2,1fr); gap: 12px; }
+  .account-table :is(tbody,tfoot) th { font-size: 21px; }
+  #annual-table:not(.family-years) :is(tbody,tfoot) th { grid-column: 1 / -1; }
+  .account-table span { min-width: 80%; }
+  .account-table small { display: inline; }
+  #drawdowns-table tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #drawdowns-table tbody th { grid-column: 1 / -1; font-size: 17px; }
+  #drawdowns-table tbody td { font-size: 14px; }
 }
 @media (max-width: 379px) {
   .view-switch button { font-size: 11px; padding: 0 2px; }
@@ -107,10 +114,6 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .view-switch button, .record-tabs a { transition: color .16s, background .16s; }
-  #curve svg { animation: account-in .28s ease-out; }
-  #annual-table i { transform-origin: left; animation: bar-in .4s ease-out; }
-  @keyframes bar-in { from { transform: scaleX(0); } }
-  @keyframes account-in { from { opacity: .45; } }
 }
 
 .model-tools { display:flex; align-items:center; flex-wrap:wrap; gap: 8px 20px; }
@@ -137,12 +140,31 @@
 /* Homepage research-notes teaser */
 .notes-teaser .teaser-intro { display: grid; justify-items: start; gap: 14px; max-width: 520px; }
 .notes-teaser .teaser-intro p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
-.teaser-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
+.teaser-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; margin-top: 26px; align-items: stretch; }
+.teaser-grid:has(.teaser-figure[hidden]) { grid-template-columns: 1fr; }
+.teaser-figure { display: flex; flex-direction: column; margin: 0; }
+.teaser-figure .analysis-plot { flex: 1; min-height: 320px; }
+.teaser-cards { display: grid; gap: 16px; }
 .teaser-card { display: grid; align-content: start; gap: 8px; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-card, 20px); background: var(--surface, #fff); color: inherit; text-decoration: none; transition: border-color .18s, transform .22s cubic-bezier(.2,.75,.25,1); }
 .teaser-card:hover { border-color: var(--bronze); transform: translateY(-2px); }
 .teaser-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .teaser-label { font-size: 11.5px; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; color: var(--bronze); }
-.teaser-card strong { font-family: 'Palatino Linotype', Palatino, Georgia, serif; font-weight: 500; font-size: clamp(2.2rem, 3.6vw, 3.2rem); letter-spacing: -.045em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.teaser-card strong { font-family: 'Palatino Linotype', Palatino, Georgia, serif; font-weight: 500; font-size: clamp(2rem, 2.8vw, 2.7rem); letter-spacing: -.045em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
 .teaser-card span:last-child { font-size: 15px; line-height: 1.55; color: var(--muted); }
-@media (max-width: 900px) { .teaser-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .teaser-grid { grid-template-columns: 1fr; } .teaser-figure .analysis-plot { min-height: 260px; } }
 @media (prefers-reduced-motion: reduce) { .teaser-card { transition: none; } .teaser-card:hover { transform: none; } }
+
+/* What a first-time reader needs to know, directly under the hero */
+.proof { background: #0a1420; color: #dbe7f2; border-top: 1px solid #1d2f42; }
+.proof-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 0; }
+.proof-strip > div { padding: 20px 24px; border-left: 1px solid #1d2f42; }
+.proof-strip > div:first-child { padding-left: 0; border-left: 0; }
+.proof-strip dt { font-size: clamp(1.1rem, 1.5vw, 1.35rem); font-weight: 640; letter-spacing: -.025em; color: #f1f6fb; font-variant-numeric: tabular-nums; }
+.proof-strip dd { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: #a3b7ca; }
+.proof-strip a { color: #a4d5f4; text-underline-offset: 4px; }
+@media (max-width: 860px) {
+  .proof-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proof-strip > div { padding: 15px 14px 15px 0; border-left: 0; }
+  .proof-strip > div:nth-child(even) { padding: 15px 0 15px 14px; border-left: 1px solid #1d2f42; }
+  .proof-strip > div:nth-child(n+3) { border-top: 1px solid #1d2f42; }
+}

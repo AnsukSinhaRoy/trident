@@ -1,0 +1,134 @@
+/* The motion layer. A pulse of light draws charts, and dark panels share the homepage's night sky.
+   Pages stay complete without it: every hidden state below needs scripting and no reduced-motion request. */
+:root { --pulse-blue: #94d3f9; --pulse-violet: #c7b3fa; --night-panel: linear-gradient(118deg, #080f1a, #0e1c2d 46%, #16304b); }
+
+/* The pen: see sweep() in motion.mjs */
+.awaiting .pen { opacity: 0; }
+.pulse { pointer-events: none; }
+.pulse circle { fill: var(--pulse, var(--bronze)); }
+.pulse .pulse-core { fill: #fff; stroke: var(--pulse, var(--bronze)); stroke-width: 1.6; }
+.awaiting :is(.interval-range, .interval-dot, .interval-mid) { opacity: 0; }
+
+/* The same five years, dealt again */
+.night-panel { padding: clamp(18px, 2.6vw, 36px); border-radius: var(--radius-card); background: var(--night-panel); color: #e9f1f9; }
+.night-panel .kicker { color: #a4d5f4; }
+.night-panel h3 { margin: 6px 0 0; line-height: 1.1; color: #fff; }
+.night-panel .button { justify-content: center; border-color: #ffffff40; background: transparent; color: #eef4fa; }
+.night-panel .button:hover { background: #ffffff14; }
+.night-panel .button.primary { background: #eef6fd; border-color: #eef6fd; color: #0f2a44; }
+.night-panel .button.primary:hover { background: #fff; }
+.night-panel .button:disabled { opacity: .45; }
+.deal { margin: 0 0 clamp(28px, 4vw, 52px); }
+.deal[hidden] { display: none; }
+.deal-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 40px; }
+.deal-head > div:first-child { flex: 1 1 420px; }
+.deal-head p:not(.kicker) { margin: 12px 0 0; max-width: 70ch; font-size: 15.5px; line-height: 1.62; color: #c6d5e4; }
+.deal .view-switch { background: #ffffff14; }
+.deal .view-switch button { color: #bfd0e1; }
+.deal .view-switch button:hover { color: #fff; background: #ffffff14; }
+.deal .view-switch button[aria-pressed=true] { background: #e9f3fc; color: #10273d; }
+.deal-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: clamp(20px, 3vw, 44px); margin-top: clamp(18px, 2.4vw, 30px); }
+.deal-stage figure { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.deal-stage canvas { display: block; width: 100%; }
+.deal-path { height: clamp(350px, 34vw, 450px); }
+.deal-hist { flex: 1; min-height: 170px; height: 0; }
+.deal-stage figcaption { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-top: 10px; font-size: 13px; color: #b6c8da; }
+.deal-stage figcaption span { white-space: nowrap; }
+.deal-key { display: inline-block; width: 18px; height: 3px; margin-right: 7px; border-radius: 2px; vertical-align: middle; }
+.deal-key.recorded { height: 0; border-radius: 0; border-top: 2px dashed #f2f7fc; }
+.deal-key.dealt { background: linear-gradient(90deg, #4892ec, #6adbff, #a98ffd, #e8a4e2); }
+.deal-key.earlier { height: 9px; background: #96bee84d; }
+.deal-key:is(.shallower, .deeper) { width: 11px; height: 11px; border-radius: 3px; background: #76b4e8; }
+.deal-key.deeper { background: #f0a860; }
+.deal-count { display: grid; gap: 2px; margin: 0 0 16px; }
+.deal-count strong { font-size: clamp(2.5rem, 4.4vw, 3.7rem); line-height: 1; font-weight: 620; letter-spacing: -.05em; color: #fff; font-variant-numeric: tabular-nums; }
+.deal-count span { font-size: 15px; line-height: 1.45; color: #c6d5e4; font-variant-numeric: tabular-nums; }
+.deal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.deal-actions .button { flex: 1 1 auto; }
+.deal-actions .button.primary { flex-grow: 2; }
+@media (max-width: 900px) {
+  .deal-stage { grid-template-columns: 1fr; }
+  .deal-path { height: 370px; }
+  .deal-hist { flex: none; height: 190px; }
+  .deal-stage figcaption span { white-space: normal; }
+}
+
+/* Inner page banners. The words sit on the left, as on the homepage, and the scene runs behind and beyond them. */
+.banner-field { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  mask-image: linear-gradient(90deg, #0000 26%, #0005 44%, #000 64%); }
+:root .research-banner .research-banner-inner { grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: center; padding-block: 34px 28px; min-height: 214px; }
+.research-banner-copy, .research-banner-meta { max-width: min(58%, 720px); }
+:root .research-banner-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding: 0; border: 0; }
+:root .research-banner-meta > * { min-height: 32px; display: inline-flex; align-items: center; }
+:root .research-banner .banner-action { min-height: 44px; }
+@media (max-width: 1000px) { .research-banner-copy, .research-banner-meta { max-width: 74%; } .banner-field { mask-image: linear-gradient(90deg, #0000 34%, #0004 56%, #000 82%); } }
+@media (max-width: 680px) {
+  :root .research-banner .research-banner-inner { padding-block: 22px 92px; min-height: 0; gap: 8px; }
+  .research-banner-copy, .research-banner-meta { max-width: none; }
+  .banner-field { top: auto; height: 118px; mask-image: linear-gradient(#0000, #000 34%); }
+}
+/* About opens on the same sky: a fading radio carrier that turns into a market. */
+:root .about-hero.research-banner .about-hero-grid { padding-block: clamp(34px, 4vw, 60px) clamp(150px, 15vw, 214px); }
+:root .about-hero.research-banner h1 { font-size: clamp(2.6rem, 5.6vw, 5.4rem); line-height: 1.02; letter-spacing: -.055em; margin: 14px 0 20px; }
+.about-hero.research-banner .banner-field { top: auto; height: clamp(140px, 15vw, 210px); mask-image: linear-gradient(#0000, #000 24%); }
+.about-hero.research-banner .current-affiliation { border-color: var(--banner-edge); }
+.about-hero.research-banner .current-affiliation strong { color: #fff; }
+.about-hero.research-banner .current-affiliation div > span, .about-hero.research-banner .creator-why p { color: #c6d5e4; }
+.about-hero.research-banner .creator-why h2 { color: #fff; }
+.about-hero.research-banner .button.primary { background: #eef6fd; border-color: #eef6fd; color: #0f2a44; }
+.about-hero.research-banner .button.primary:hover { background: #fff; }
+.about-hero.research-banner .button.secondary { background: #ffffff0d; border-color: #ffffff40; color: #eef4fa; }
+.about-hero.research-banner .button.secondary:hover { background: #ffffff1c; }
+
+/* Sections wait below the fold only while a script is there to bring them in. */
+@media screen { .waiting { opacity: 0; } }
+
+/* One highlight slides between options. */
+.view-switch { position: relative; isolation: isolate; }
+.view-switch button { position: relative; z-index: 1; }
+.slides::before { content: ""; position: absolute; z-index: 0; left: 0; top: 0; width: var(--thumb-w); height: var(--thumb-h); border-radius: 9px; transform: translate(var(--thumb-x), var(--thumb-y));
+  background: var(--thumb, var(--white)); box-shadow: var(--thumb-shadow, 0 1px 4px #1232); transition: transform .28s var(--ease-ui), width .28s var(--ease-ui); }
+.view-switch.slides button[aria-pressed=true], .deal .view-switch.slides button[aria-pressed=true] { background: none; box-shadow: none; }
+.deal .view-switch { --thumb: #e9f3fc; }
+.notes-contents { --thumb: #dcebf7; --thumb-shadow: none; }
+.notes-contents.slides::before { border-radius: 999px; }
+.notes-contents a { transition: color .18s; }
+.notes-contents a[aria-current] { color: #123c60; }
+.notes-contents a[aria-current]:hover { background: none; }
+
+/* Performance: replay control, shaded periods, and marks that wait to be seen */
+.curve-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+#curve-replay[hidden] { display: none; }
+.awaiting :is(.cursor-marks, .trim-left, .trim-value, .slope-line, .slope-end, .slope-value) { opacity: 0; }
+.curve-mark rect { fill: var(--negative); opacity: .09; }
+#curve .curve-mark text { fill: var(--negative); font-weight: 650; }
+.awaiting-marks i, .awaiting-marks#months [title], .awaiting-bars :is(.daily-bar, .dist-bar path, .dist-bar rect:not(.hit)) { opacity: 0; }
+.spell { padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: #9db3c8; text-underline-offset: 4px; }
+.spell:hover, .spell[aria-pressed=true] { color: var(--bronze); text-decoration-color: currentColor; }
+#drawdowns-table tbody tr { cursor: pointer; }
+#drawdowns-table tbody tr:has([aria-pressed=true]) { background: var(--soft); }
+@media (max-width: 960px) { .account-table i { margin-left: 0; transform-origin: left; } }
+@media print { .awaiting :is(.pen, .cursor-marks, .trim-left, .trim-value, .slope-line, .slope-end, .slope-value, .interval-range, .interval-dot, .interval-mid), .awaiting-marks :is(i, span), .awaiting-bars :is(.daily-bar, .dist-bar *) { opacity: 1 !important; } }
+
+/* Methodology: one order, step by step */
+.fill-demo { display: grid; grid-template-columns: minmax(290px, .78fr) minmax(0, 1.22fr); gap: clamp(22px, 3.4vw, 52px); margin-bottom: 18px; }
+#fill-steps { display: grid; gap: 4px; margin: 16px 0 0 -12px; padding: 0; list-style: none; }
+#fill-steps button { position: relative; display: grid; gap: 3px; width: 100%; padding: 10px 12px 11px 16px; border: 0; border-radius: 10px; background: none; color: #a9bccf; font: inherit; text-align: left; cursor: pointer; transition: background .2s, color .2s; }
+#fill-steps button::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: linear-gradient(#94d3f9, #94d3f9) 0 0 / 100% calc(var(--done, 0) * 100%) no-repeat, #ffffff26; }
+#fill-steps strong { font-size: 15.5px; font-weight: 640; color: #dfeaf4; }
+#fill-steps span { font-size: 14px; line-height: 1.5; }
+#fill-steps button:hover { background: #ffffff0d; }
+#fill-steps [aria-current] { background: #ffffff14; color: #d3e0ec; }
+#fill-steps [aria-current] strong { color: #fff; }
+.fill-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+.fill-foot p { margin: 0; font-size: 13.5px; color: #b6c8da; }
+#fill-canvas { display: block; width: 100%; height: 100%; min-height: 470px; }
+@media (max-width: 900px) {
+  /* Title, picture, then the steps, with only the current one opened so that both stay in view. */
+  .fill-demo { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .fill-story { display: contents; }
+  #fill-canvas { order: 1; height: 350px; min-height: 0; }
+  #fill-steps { order: 2; align-content: start; min-height: 292px; margin: 0; }
+  #fill-steps button:not([aria-current]) span { display: none; }
+  .fill-foot { order: 3; margin: 0; }
+}

@@ -1,0 +1,51 @@
+/* Marks and legend keys for the SVG charts drawn by notes-charts.mjs. */
+.interval, .line-hit, .interval .hit, .line-hit .hit { outline: none; }
+.interval .hit, .line-hit .hit { fill: transparent; }
+.interval.active .hit { fill: #315c870f; }
+.interval:focus-visible .hit, .line-hit:focus-visible .hit { stroke: var(--focus); stroke-width: 2; }
+.analysis-plot .interval-name { fill: var(--ink); font-size: 13px; font-weight: 620; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.interval-range { fill: #b7cbe0; }
+.interval-mid { stroke: #5d7690; stroke-width: 2; }
+.interval-dot { fill: #1f4f80; stroke: var(--surface); stroke-width: 2; }
+.interval-dot.trident-1 { fill: var(--trident-1); } .interval-dot.trident-2 { fill: var(--trident-2); } .interval-dot.kestrel-1 { fill: var(--kestrel-1); }
+.model-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.model-line.trident-1 { stroke: var(--trident-1); } .model-line.trident-2 { stroke: var(--trident-2); } .model-line.kestrel-1 { stroke: var(--kestrel-1); }
+.model-dot { stroke: var(--surface); stroke-width: 2; opacity: 0; }
+.model-dot.trident-1 { fill: var(--trident-1); } .model-dot.trident-2 { fill: var(--trident-2); } .model-dot.kestrel-1 { fill: var(--kestrel-1); }
+.crosshair { stroke: #8b9bac; opacity: 0; }
+.line-hit.active .crosshair, .line-hit.active .model-dot { opacity: 1; }
+.reference-line { stroke: #5d7690; stroke-dasharray: 4 4; }
+.swatch.interval-key { border-radius: 50%; background: #1f4f80; }
+.swatch.range-key { width: 19px; background: #b7cbe0; }
+.swatch.mid-key { width: 2px; height: 13px; border-radius: 0; background: #5d7690; }
+.swatch.line-key { width: 19px; height: 3px; vertical-align: middle; }
+.line-key.trident-1 { background: var(--trident-1); } .line-key.trident-2 { background: var(--trident-2); } .line-key.kestrel-1 { background: var(--kestrel-1); }
+.model-line.published { stroke: #7a8da1; stroke-width: 1.5; } .model-dot.published { fill: #7a8da1; } .line-key.published { background: #7a8da1; }
+
+/* Range chart: one hue for the backtest's range, the model's own colour for the record. */
+.fan-outer { fill: #e1eaf3; } .fan-inner { fill: #c3d4e6; }
+.fan-mid { fill: none; stroke: #5d7690; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.fan-end { stroke: var(--surface); stroke-width: 2; }
+.fan-end.trident-1 { fill: var(--trident-1); } .fan-end.trident-2 { fill: var(--trident-2); } .fan-end.kestrel-1 { fill: var(--kestrel-1); }
+.swatch.fan-inner-key, .swatch.fan-outer-key { width: 19px; background: #c3d4e6; }
+.swatch.fan-outer-key { background: #e1eaf3; box-shadow: inset 0 0 0 1px #c3d4e6; }
+.swatch.fan-mid-key { width: 19px; height: 0; border-top: 2px dashed #5d7690; border-radius: 0; background: none; vertical-align: middle; }
+.depth-area { stroke-width: 1.5; stroke-linejoin: round; fill-opacity: .16; }
+.depth-area.trident-1 { fill: var(--trident-1); stroke: var(--trident-1); } .depth-area.trident-2 { fill: var(--trident-2); stroke: var(--trident-2); } .depth-area.kestrel-1 { fill: var(--kestrel-1); stroke: var(--kestrel-1); }
+
+/* What is left without the best sessions, and backtest against forward. */
+.trim, .slope { outline: none; }
+.trim .hit { fill: transparent; } .trim.active .hit { fill: #315c870f; }
+.trim:focus-visible .hit { stroke: var(--focus); stroke-width: 2; }
+.trim-all { fill: #b7cbe0; }
+.trim-left.trident-1 { fill: var(--trident-1); } .trim-left.trident-2 { fill: var(--trident-2); } .trim-left.kestrel-1 { fill: var(--kestrel-1); }
+.swatch.trim-all-key { background: #b7cbe0; }
+.swatch.trim-left-key { width: 27px; background: linear-gradient(90deg, var(--trident-1) 0 33%, var(--trident-2) 33% 67%, var(--kestrel-1) 67%); }
+.slope .hit { stroke: transparent; stroke-width: 16; }
+.slope-line { stroke-width: 2; stroke-linecap: round; }
+.slope circle { stroke: var(--surface); stroke-width: 2; }
+.slope.trident-1 .slope-line { stroke: var(--trident-1); } .slope.trident-2 .slope-line { stroke: var(--trident-2); } .slope.kestrel-1 .slope-line { stroke: var(--kestrel-1); }
+.slope.trident-1 circle { fill: var(--trident-1); } .slope.trident-2 circle { fill: var(--trident-2); } .slope.kestrel-1 circle { fill: var(--kestrel-1); }
+.slope { transition: opacity .15s; }
+.analysis-plot:has(.slope.active) .slope:not(.active) { opacity: .3; }
+.slope:focus-visible .slope-line { stroke-width: 4; }

@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {dailyPnl, maxDrawdown, neweyWest, resample, normalCdf, deflatedSharpe, trialsSurvived,
-  removalCurve, sessionsToErase, halves, windowRank, robustness} from '../dist/robustness.mjs';
-import {periodStats, fixedCapitalYears} from '../dist/research.mjs';
+  removalCurve, sessionsToErase, halves, windowRank, robustness, pnlSharpe, riskMatch, forwardCone, rollingSharpe,
+  expectedShortfall, blendSharpe, stress, breakingPoints} from '../dist/robustness.mjs';
+import {periodStats, fixedCapitalYears, drawdowns, underwater} from '../dist/research.mjs';
 
 const research = JSON.parse(readFileSync(new URL('../dist/data/research.json', import.meta.url), 'utf8'));
 const accounts = new Map(research.map(r => [r.id, r.backtest]));
@@ -90,4 +91,81 @@ test('removal, halves and window ranks follow their definitions', () => {
   assert.equal(halves([3, 5, 1, 3]).ratio, .5);
   const w = windowRank([1, 2, 3, 4], 2, 5);
   assert.deepEqual([w.count, w.below], [3, 1 / 3]);
+});
+
+test('risk match separates a bigger bet from a better one', () => {
+  const history = noise(1200, 5).map(v => v + .05);
+  const window = noise(80, 640).map(v => v + .05);
+  const same = riskMatch(history, window), tripled = riskMatch(history, window.map(v => 3 * v));
+  assert.ok(Math.abs(tripled.ratio / same.ratio - 3) < 1e-9);
+  assert.equal(tripled.calmer, 1);
+  // Tripling the size changes neither the Sharpe ratio nor its rank.
+  assert.ok(Math.abs(tripled.sharpe - same.sharpe) < 1e-9);
+  assert.equal(tripled.sharpeBelow, same.sharpeBelow);
+});
+
+test('forward cone is ordered, widens with time and contains a typical path', () => {
+  const history = noise(1200, 5).map(v => v + .05);
+  let inside = 0;
+  for (let k = 0; k < 60; k++) {
+    const c = forwardCone(history, noise(60, 9000 + 13 * k).map(v => v + .05), {capital: 1, paths: 400});
+    assert.ok(c.p5.every((v, i) => v <= c.p25[i] && c.p25[i] <= c.p50[i] && c.p50[i] <= c.p75[i] && c.p75[i] <= c.p95[i]));
+    assert.ok(c.p95.at(-1) - c.p5.at(-1) > c.p95[4] - c.p5[4]);
+    inside += Number(c.path.at(-1) >= c.p5.at(-1) && c.path.at(-1) <= c.p95.at(-1));
+  }
+  assert.ok(inside >= 46, `90% band held the outcome ${inside} times in 60`);
+  const pnl = dailyPnl(accounts.get('trident-2'));
+  const forward = pnl.slice(0, 71);
+  const plain = forwardCone(pnl, forward, {capital: 1}), half = forwardCone(pnl, forward, {capital: 1, scale: 2});
+  assert.deepEqual(plain.p50, half.p50);
+  assert.ok(Math.abs(plain.path.at(-1) - 2 * half.path.at(-1)) < 1e-6);
+});
+
+test('rolling Sharpe ends on the last session and matches a direct calculation', () => {
+  const pnl = dailyPnl(accounts.get('kestrel-1')), points = rollingSharpe(pnl);
+  assert.equal(points.at(-1).index, pnl.length - 1);
+  assert.ok(points[0].index >= 251);
+  assert.equal(points.at(-1).value, pnlSharpe(pnl.slice(-252)));
+  assert.equal(expectedShortfall([5, -10, -20, 1], .5), -15);
+});
+
+test('drawdown spells agree with the published maximum and never overlap', () => {
+  const spells = drawdowns({start: 100, closes: [['a', 110], ['b', 90], ['c', 105], ['d', 110], ['e', 120], ['f', 115]]});
+  assert.deepEqual(spells.map(s => [s.peak, s.trough, s.recovered, s.depth, s.sessions]),
+    [['a', 'b', 'd', -20, 3], ['e', 'f', null, -5, 1]]);
+  for (const [id, account] of accounts) {
+    const all = drawdowns(account), s = periodStats(account);
+    assert.ok(Math.abs(all[0].depth - s.drawdown) < .01, id);
+    assert.deepEqual([all[0].peak, all[0].trough], [s.drawdownPeak, s.trough], id);
+    assert.ok(all.filter(spell => !spell.recovered).length <= 1, id);
+    assert.ok(all.reduce((sum, spell) => sum + spell.sessions, 0) <= account.closes.length, id);
+    assert.ok(Math.abs(Math.min(...underwater(account).map(([, v]) => v)) - s.drawdown) < .01, id);
+  }
+  const open = drawdowns(accounts.get('trident-1'))[0];
+  assert.deepEqual([open.peak, open.recovered, open.sessions], ['2024-06-07', null, 483]);
+});
+
+test('blending rewards independent series and ignores copies', () => {
+  const a = noise(3000, 21).map(v => v + .05), b = noise(3000, 77).map(v => v + .05);
+  assert.ok(Math.abs(blendSharpe([a, a.map(v => 5 * v)]) - pnlSharpe(a)) < 1e-9);
+  assert.ok(blendSharpe([a, b]) > 1.2 * Math.min(pnlSharpe(a), pnlSharpe(b)));
+});
+
+test('stress settings reduce profit as described and breaking points remove it exactly', () => {
+  const total = xs => xs.reduce((a, b) => a + b, 0);
+  for (const [id, account] of accounts) {
+    const pnl = dailyPnl(account), fees = account.fees, net = total(pnl);
+    assert.deepEqual(stress(pnl, {fees}), pnl, id);
+    assert.ok(Math.abs(total(stress(pnl, {fees, costs: 2})) - (net - fees)) < .01, id);
+    assert.ok(Math.abs(total(stress(pnl, {fees, haircut: .4})) - .6 * net) < .01, id);
+    const best = Math.max(...pnl);
+    assert.ok(Math.abs(total(stress(pnl, {fees, missed: 1})) - (net - best)) < .01, id);
+    const setting = {fees, costs: 1.5, missed: 3, haircut: .1}, limit = breakingPoints(pnl, setting);
+    for (const key of ['costs', 'haircut']) {
+      if (total(stress(pnl, {...setting, [key]: key === 'costs' ? 1 : 0})) <= 0) continue;
+      assert.ok(Math.abs(total(stress(pnl, {...setting, [key]: limit[key]}))) < .01, `${id} ${key}`);
+    }
+    assert.equal(breakingPoints(pnl, {fees}).missed, sessionsToErase(pnl), id);
+    assert.ok(Math.abs(breakingPoints(pnl, {fees}).costs - (1 + net / fees)) < 1e-6, id);
+  }
 });
