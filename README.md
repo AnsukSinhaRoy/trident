@@ -92,6 +92,8 @@ Add each agent version as a separate entry in `profiles`, with a stable `id`, di
 
 Use `performance.html?agent=trident-2&compare=family` for a side-by-side comparison on shared sessions. Use `performance.html?agent=trident-2` for a historical report and append `&view=ticks` for its separate tick simulation. Only agents with published trades expose a ledger.
 
+Results from 16 to 18 December 2026 were restated on 24 December, when all three models were replayed on the completed recordings. The home and performance pages say so (`RESTATED` in `dist/research.mjs`).
+
 ## Historical data refresh
 
 Run `python tools/export_research.py --help` for the required directory order. Supply the three completed one-minute run directories. The exporter checks capital, dates, status and closing balances, then writes only agent identities, daily account closes and summary figures to `dist/data/research.json`. Store all source directories outside this repository. Routine ledger updates do not require this export.

@@ -123,7 +123,7 @@ function render(notes) {
 
   // Finding 2: concentration
   const shares = live.map(m => m.forward.topFiveShare);
-  fill('f2', `For every model, the five best sessions account for ${range(shares, v => pct(v, 0))} of forward net P&amp;L; without them the record is ${live.every(m => m.forward.netExTopFive < 0) ? 'negative' : 'roughly flat'}. Losing sessions also outnumber winning ones. The edge, if it is real, is in how much the good days pay rather than how often they occur.`);
+  fill('f2', `For every model, the five best sessions account for ${range(shares, v => pct(v, 0))} of forward net P&amp;L; without them the record is ${live.every(m => m.forward.netExTopFive < 0) ? 'negative' : live.some(m => m.forward.netExTopFive < 0) ? `negative for ${live.filter(m => m.forward.netExTopFive < 0).map(m => esc(m.name)).join(' and ')}` : 'still positive, but far smaller'}. Losing sessions also outnumber winning ones. The edge, if it is real, is in how much the good days pay rather than how often they occur.`);
   $('concentration-table').innerHTML = table(['Model', 'Net P&amp;L', 'Best session', 'Best 5 sessions', 'Net without best 5', 'Up / down sessions'],
     live.map(m => [esc(m.name), span(m.forward.net, money(m.forward.net)), pct(m.forward.topOneShare, 0), pct(m.forward.topFiveShare, 0), span(m.forward.netExTopFive, money(m.forward.netExTopFive)), `${m.forward.positiveSessions} / ${m.forward.negativeSessions}`]),
     'Share of forward net P&L from the best sessions');

@@ -1,6 +1,6 @@
 import {icon} from './menus.mjs';
 import {drawEmblems} from './emblems.mjs';
-import { withResearch, paperAccount, periodStats, inr } from './research.mjs';
+import { withResearch, paperAccount, periodStats, inr, RESTATED } from './research.mjs';
 import { calculatePerformance } from './metrics.mjs';
 import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs';
 
@@ -136,7 +136,7 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
         const report = safe(performanceURL(agent));
         const capital = agent.backtest?.start ?? agent.startingCapital;
         return `<article class="version">
-          <h3>${safe(agent.name)}</h3><p>${inr(capital)} starting capital${agent.hasResults ? ` · ${agent.tickReplay ? 'Tick replay' : 'Live paper trading'}` : ''}</p>
+          <h3>${safe(agent.name)}</h3><p>${inr(capital)} starting capital${agent.hasResults ? ` · ${agent.tickReplay ? 'Tick replay' : 'Paper trading'}` : ''}</p>
           <div>${agent.hasResults ? `<a href="${report}&amp;view=ticks" aria-label="${safe(agent.name)} since 7 September">${icon('clock')}Since 7 September</a>` : ''}
             ${agent.backtest ? `<a href="${report}" aria-label="${safe(agent.name)} five-year backtest">${icon('chart')}Five-year backtest</a>` : ''}
           </div></article>`;
@@ -164,11 +164,11 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
       document.getElementById('overview-history').hidden = !agent.backtest;
       document.querySelector('.nav-performance').href = performanceURL(agent) + '&view=ticks';
       document.getElementById('deployment-detail').textContent = 'Simulated fills after costs';
-      document.querySelector('.deployment-label').textContent = agent.tickReplay ? 'Replay of recorded ticks from' : 'Live paper trading since';
+      document.querySelector('.deployment-label').textContent = agent.tickReplay ? 'Replay of recorded ticks from' : 'Tracking from';
       document.getElementById('overview-note').textContent = (agent.tickReplay
         ? `${agent.name} was run on recorded market ticks after the event, not live. `
-        : `${agent.name} has run on live market data since this date, without real money. `) +
-        'Net results include modeled fees and slippage with 50 ms order latency.';
+        : `${agent.name} trades on paper, without real money. Its published sessions are scored from the recorded order books. `) +
+        'Net results include modeled fees and slippage with 50 ms order latency. ' + RESTATED;
       renderOverview();
     }
     setModelOptions(select, choices);

@@ -85,7 +85,7 @@ test('backtest daily P&L does not scale with the balance', () => {
 
 test('the forward comparison reports unequal risk before it reports a rank', () => {
   const risk = key => model(key).tests.risk;
-  assert.equal(risk('trident-1').ratio.toFixed(1), '3.3');
+  assert.equal(risk('trident-1').ratio.toFixed(1), '3.2');
   assert.equal(risk('trident-1').calmer, 1);
   assert.ok(risk('trident-1').observed > risk('trident-1').max);
   for (const m of notes.models) {

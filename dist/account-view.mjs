@@ -1,4 +1,4 @@
-import {navSeries, periodStats, periods, fixedCapitalYears, percent, inr, sharedWindow, paperAccount, drawdowns, underwater} from './research.mjs';
+import {navSeries, periodStats, periods, fixedCapitalYears, percent, inr, sharedWindow, paperAccount, drawdowns, underwater, RESTATED} from './research.mjs';
 import {dailyPnl, expectedShortfall, riskMatch} from './robustness.mjs';
 import {downloadCloses} from './export-csv.mjs';
 import {calculatePerformance} from './metrics.mjs';
@@ -189,7 +189,7 @@ export function showAccount(account, agents, ticks, agent) {
   $('risk-note').textContent = `${s.green} up days, ${s.red} down and ${s.flat} flat.` +
     (s.trough ? ` The largest closing drawdown was ${inr(s.drawdown)} (${percent(s.drawdownPct)} of the peak${yearly ? `, ${percent(yearly.drawdownPct)} of starting capital` : ''}) from ${date(s.drawdownPeak)} to ${date(s.trough)}.` : '') +
     (record?.markedSessions && record.drawdown < s.drawdown - 1 ? ` Counting the intraday values that were recorded, the deepest fall was ${inr(record.drawdown)}.` : '') +
-    (record ? unevenNote(record) : '');
+    (record ? `${unevenNote(record)} ${RESTATED}` : '');
 }
 
 function comparisonTable(versions, rows, ticks) {
@@ -258,5 +258,5 @@ export function showFamily(versions, ticks) {
   });
   document.querySelector('.account-details h2').textContent = 'Comparison method';
   $('risk-note').textContent = 'Each line shows the return on that account’s opening balance after costs. Drawdown and risk ratios use daily closes on shared dates. Select a model name in the table for its full report.' +
-    (ticks ? versions.map(v => unevenNote(calculatePerformance(v))).join('') : '');
+    (ticks ? versions.map(v => unevenNote(calculatePerformance(v))).join('') + ' ' + RESTATED : '');
 }

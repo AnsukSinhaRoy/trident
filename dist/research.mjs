@@ -164,3 +164,6 @@ export function fixedCapitalYears(account) {
     drawdownPct: s.drawdown / capital
   };
 }
+
+// Shown with every forward record: published results changed, so the site says so.
+export const RESTATED = 'Results from 16 to 18 December 2026 were restated on 24 December, when the models were replayed on the completed recordings.';
