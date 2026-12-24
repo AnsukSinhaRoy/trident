@@ -7,6 +7,8 @@
   --radius-card: 20px; --radius-control: 999px; --radius-inner: 12px;
   --ease-ui: cubic-bezier(.2,.75,.25,1); --state-time: 180ms;
   --focus: #5486b9; --positive: #28775b; --negative: #a44d48;
+  /* One colour per model, used wherever models appear together. Checked for colour-blind separation. */
+  --trident-1: #c2641c; --trident-2: #1f66ad; --kestrel-1: #12967a;
 }
 html {scrollbar-width: thin;scrollbar-color:#a5b4c3 #f3f6f9;scrollbar-gutter:stable;}
 body,body * {-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
@@ -60,7 +62,7 @@ a:focus-visible,button:focus-visible,canvas:focus-visible,summary:focus-visible,
 .agent-actions .text-link {border-radius:999px;background:#edf3f9;padding:0 14px;min-height:40px;font-weight:600;}
 .agent-actions .text-link:hover {background:#e1eaf4;}
 .agent-actions .text-link::after {display:none;}
-.creator-strip {padding-top:26px;margin-top:34px;}
+.creator-strip {padding-block:26px 34px;margin-top:34px;}
 .analysis-jump {gap:7px;align-items:center;}
 .analysis-jump a {border-radius:999px;padding:9px 13px;background:#f0f4f8;text-decoration:none;font-size:12px;}
 .analysis-jump a:hover,.analysis-jump a:focus-visible {background:#e1ebf6;text-decoration:none;}
@@ -173,7 +175,7 @@ html {scroll-padding-top:calc(var(--header-height) + 12px);}
 .observatory-home .masthead nav .nav-outlined {border:0;}
 .observatory-home .masthead nav a[aria-current=location] {background:#ffffff16;color:#f0f5fa;}
 .nav-short {display:none;}
-.observatory-home .hero h1 {margin-bottom:15px;}
+.observatory-home .hero h1 {margin-bottom:28px;}
 .observatory-home .hero-lede {font-size:clamp(1rem,1.25vw,1.2rem);color:#b9c9d9;max-width:100%;line-height:1.5;letter-spacing:0;font-weight:450;}
 .observatory-home .hero .actions {margin-top:24px;}
 .creator-first,.creator-last {display:block;color:inherit!important;}

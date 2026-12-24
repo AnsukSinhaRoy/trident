@@ -70,7 +70,8 @@
 .record-tabs a, .view-switch button { gap: 7px; min-height: 40px; }
 .view-switch button[aria-pressed=true] { color: #173f63; box-shadow: 0 1px 4px #1232; }
 .chart-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.chart-key::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chart-key { color: var(--ink); }
+.chart-key::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--key, currentColor); }
 
 /* Buttons stay in place while the dialog opens in the top layer. */
 .family-directory { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
@@ -92,6 +93,7 @@
 .family-info { display: grid; gap: 8px; position: relative; z-index: 1; }
 .family-info strong, #family-title { font-size: clamp(27px,2.65vw,40px); letter-spacing: -.045em; font-weight: 600; line-height: 1.1; }
 .family-info span { color: var(--light); font-size: 14px; font-weight: 550; }
+.family-info .family-line { max-width: 24ch; color: #d3e0ec; font-weight: 450; line-height: 1.4; }
 .family-open, .family-banner .icon-button {
   color: var(--light); background: #ffffff08; border: 1px solid #ffffff38;
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
@@ -125,6 +127,7 @@
   .family-directory { grid-template-columns: 1fr; gap: 14px; }
   .family-card, .family-directory[aria-busy=true]::before, .family-directory[aria-busy=true]::after { min-height: 136px; }
   .family-glyph { width: 47%; right: 12%; }
+  .family-info .family-line { max-width: 17ch; }
   .family-open { width: 34px; height: 34px; }
   .family-banner { padding: 18px; }
   #family-choices { padding: 0 16px 18px; }

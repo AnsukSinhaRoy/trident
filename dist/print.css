@@ -1,0 +1,19 @@
+/* Paper version: the record and the reasoning, without the controls. */
+@page { margin: 16mm 14mm; }
+.masthead, .mobile-dock, .skip, .notes-contents, .analysis-jump, .report-controls, .view-switch, .lab, .lab-note, #lab, .data-out,
+.account-actions, .hero-art, .hero .actions, .proof, .performance-analysis-cta, .ledger-tools, .pagination, .ledger-heading-links,
+.notes-cta-actions, .banner-action, .chart-reading, .cost-example, .footer-links,
+.deal, #fill-canvas, .fill-foot, .row-button, .research-banner canvas { display: none !important; }
+.night-panel, .night-panel * { background: none !important; color: #182b40 !important; }
+.fill-demo { display: block !important; padding: 0 !important; }
+#fill-steps button span { display: block !important; }
+body, .research-banner, .research-banner[data-banner], .hero, footer { background: #fff !important; color: #182b40 !important; }
+.research-banner :is(h1, h1 span, p, a), .hero :is(h1, p, span) { color: #182b40 !important; }
+*, *::before, *::after { animation: none !important; transition: none !important; box-shadow: none !important; }
+.section, .notes-chapter { padding-block: 14px !important; margin-block: 0 !important; }
+.chart-card, .model-card, .finding, figure, table, tr, details, .minute li { break-inside: avoid; }
+h1, h2, h3, h4, .kicker { break-after: avoid; }
+.finding { grid-template-columns: 1fr 1fr !important; }
+summary svg, summary::after { display: none !important; }
+a { text-decoration: none; }
+.analysis-table-wrap, .ledger-scroll { max-height: none !important; overflow: visible !important; }

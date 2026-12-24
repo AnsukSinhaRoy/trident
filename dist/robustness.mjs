@@ -36,22 +36,34 @@ export function neweyWest(xs, lag = Math.floor(4 * (xs.length / 100) ** (2 / 9))
   return variance > 0 ? m / Math.sqrt(variance / n) : null;
 }
 
-// Stationary bootstrap (Politis and Romano, 1994). The seed is fixed so that every
-// visitor sees the same figures for the same archive.
-export function resample(pnl, {capital, years, paths = 2000, block = 10, seed = 20260907}) {
-  const n = pnl.length;
+// Stationary bootstrap (Politis and Romano, 1994). Each call deals one new history from blocks of
+// consecutive sessions and returns its path and its deepest fall. `order` says which session came
+// when. Both arrays are reused by the next call. The seed is fixed so that every visitor sees the
+// same figures for the same archive.
+export const PATHS = 2000;
+export function dealer(pnl, {block = 10, seed = 20260907} = {}) {
+  const n = pnl.length, order = new Uint32Array(n), path = new Float64Array(n);
   let state = seed;
   const random = () => (state = state * 48271 % 2147483647) / 2147483647;
-  const annual = [], drawdowns = [];
-  for (let p = 0; p < paths; p++) {
-    let i = 0, equity = 0, peak = 0, worst = 0;
+  return () => {
+    let i = 0, equity = 0, peak = 0, worst = 0, top = -1, from = -1, to = -1;
     for (let k = 0; k < n; k++) {
       i = k && random() >= 1 / block ? (i + 1) % n : Math.floor(random() * n);
       equity += pnl[i];
-      if (equity > peak) peak = equity;
-      if (equity - peak < worst) worst = equity - peak;
+      order[k] = i;
+      path[k] = equity;
+      if (equity > peak) { peak = equity; top = k; }
+      if (equity - peak < worst) { worst = equity - peak; from = top; to = k; }
     }
-    annual.push(equity / capital / years);
+    return {order, path, worst, from, to};
+  };
+}
+
+export function resample(pnl, {capital, years, paths = PATHS, ...options}) {
+  const deal = dealer(pnl, options), annual = [], drawdowns = [];
+  for (let p = 0; p < paths; p++) {
+    const {path, worst} = deal();
+    annual.push(path.at(-1) / capital / years);
     drawdowns.push(worst / capital);
   }
   const observed = maxDrawdown(pnl) / capital;
@@ -139,11 +151,101 @@ export function windowRank(pnl, length, value) {
     losing: windows.filter(w => w < 0).length / windows.length};
 }
 
-// Everything the research page needs for one model. `forwardNet` is the forward record's net P&L.
-export function robustness({backtest, forwardNet = null, forwardSessions = 0, years = 5}) {
+// Annualized mean over standard deviation of daily rupee P&L, without a risk-free rate.
+export function pnlSharpe(pnl) {
+  const sd = deviation(pnl);
+  return sd > 0 ? mean(pnl) / sd * Math.sqrt(252) : null;
+}
+
+// Was the forward record run at the backtest's risk? Compares its daily volatility and its
+// Sharpe ratio with every backtest window of the same length.
+export function riskMatch(pnl, forward) {
+  const length = forward.length, vols = [], sharpes = [];
+  for (let i = 0; i + length <= pnl.length; i++) {
+    const window = pnl.slice(i, i + length);
+    vols.push(deviation(window));
+    sharpes.push(pnlSharpe(window) ?? 0);
+  }
+  const observed = deviation(forward), sharpe = pnlSharpe(forward), sorted = ascending(vols);
+  return {observed, ratio: observed / deviation(pnl), lo: quantile(sorted, .05), mid: quantile(sorted, .5), hi: quantile(sorted, .95),
+    max: sorted.at(-1), calmer: vols.filter(v => v < observed).length / vols.length,
+    sharpe, sharpeBelow: sharpes.filter(s => s < sharpe).length / sharpes.length};
+}
+
+// The range of paths the backtest implies over the forward period, one set of quantiles per
+// session. `scale` divides the forward record, to compare it at the backtest's volatility.
+export function forwardCone(pnl, forward, {capital, scale = 1, paths = 2000, block = 10, seed = 20260907}) {
+  const n = pnl.length, length = forward.length;
+  let state = seed;
+  const random = () => (state = state * 48271 % 2147483647) / 2147483647;
+  const steps = Array.from({length}, () => new Float64Array(paths));
+  for (let p = 0; p < paths; p++) {
+    let i = 0, equity = 0;
+    for (let k = 0; k < length; k++) {
+      i = k && random() >= 1 / block ? (i + 1) % n : Math.floor(random() * n);
+      equity += pnl[i];
+      steps[k][p] = equity / capital;
+    }
+  }
+  let equity = 0;
+  const path = forward.map(x => (equity += x) / capital / scale);
+  const last = steps.at(-1), below = last.filter(x => x < path.at(-1)).length / paths;
+  for (const step of steps) step.sort();
+  const band = p => steps.map(step => quantile(step, p));
+  return {path, below, p5: band(.05), p25: band(.25), p50: band(.5), p75: band(.75), p95: band(.95)};
+}
+
+// Sharpe ratio over each trailing window, sampled every `step` sessions and ending on the last one.
+export function rollingSharpe(pnl, window = 252, step = 21) {
+  const points = [];
+  for (let end = pnl.length; end >= window; end -= step) points.push({index: end - 1, value: pnlSharpe(pnl.slice(end - window, end))});
+  return points.reverse();
+}
+
+// Mean of the worst `share` of sessions, as a (negative) rupee amount.
+export function expectedShortfall(pnl, share = .05) {
+  return mean([...pnl].sort((a, b) => a - b).slice(0, Math.max(1, Math.ceil(share * pnl.length))));
+}
+
+// Several daily series held together, each scaled to contribute the same volatility.
+export function blendSharpe(series) {
+  const scaled = series.map(pnl => { const sd = deviation(pnl); return pnl.map(x => x / sd); });
+  return pnlSharpe(scaled[0].map((_, i) => sum(scaled.map(s => s[i]))));
+}
+
+// What is left of a backtest under harsher assumptions. Charges are published as one total
+// per model, so extra cost and lost edge are spread evenly over the sessions that traded.
+const traded = x => Math.abs(x) > .5;
+export function stress(pnl, {fees, costs = 1, missed = 0, haircut = 0}) {
+  const sessions = pnl.filter(traded).length, total = sum(pnl);
+  const drag = (fees * (costs - 1) + haircut * total) / sessions;
+  const best = new Set(pnl.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, missed).map(([, i]) => i));
+  return pnl.map((x, i) => best.has(i) ? 0 : traded(x) ? x - drag : x);
+}
+
+// How far each assumption can go, with the others held where they are, before profit reaches zero.
+export function breakingPoints(pnl, setting) {
+  const left = (changes) => sum(stress(pnl, {...setting, ...changes}));
+  // Profit falls in a straight line as costs rise or the edge shrinks, so two points fix the zero.
+  const zero = (key, from) => {
+    const a = left({[key]: from}), b = left({[key]: from + 1});
+    return a <= 0 ? from : a > b ? from + a / (a - b) : null;
+  };
+  let missed = 0;
+  while (missed < pnl.length && left({missed}) > 0) missed++;
+  return {costs: zero('costs', 1), haircut: zero('haircut', 0), missed};
+}
+
+// Everything the research page needs for one model. `forward` is the forward record's daily net P&L.
+export function robustness({backtest, forward = [], years = 5}) {
   const pnl = dailyPnl(backtest), capital = backtest.start;
-  const window = forwardSessions > 0 && forwardSessions < pnl.length ? windowRank(pnl, forwardSessions, forwardNet) : null;
+  const comparable = forward.length > 2 && forward.length < pnl.length;
+  const window = comparable ? windowRank(pnl, forward.length, sum(forward)) : null;
   if (window) for (const key of ['observed', 'lo', 'mid', 'hi']) window[key] /= capital;
-  return {sessions: pnl.length, ...resample(pnl, {capital, years}), probability: deflatedSharpe(pnl),
-    trials: trialsSurvived(pnl), removal: removalCurve(pnl, 40), erase: sessionsToErase(pnl), halves: halves(pnl), window};
+  const risk = comparable ? riskMatch(pnl, forward) : null;
+  if (risk) for (const key of ['observed', 'lo', 'mid', 'hi', 'max']) risk[key] /= capital;
+  return {sessions: pnl.length, sharpe: pnlSharpe(pnl), ...resample(pnl, {capital, years}), probability: deflatedSharpe(pnl),
+    trials: trialsSurvived(pnl), removal: removalCurve(pnl, 40), erase: sessionsToErase(pnl), halves: halves(pnl), window, risk,
+    cone: risk && {recorded: forwardCone(pnl, forward, {capital}), matched: forwardCone(pnl, forward, {capital, scale: risk.ratio})},
+    rolling: rollingSharpe(pnl)};
 }

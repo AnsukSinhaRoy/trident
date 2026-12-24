@@ -1,4 +1,5 @@
 import {icon, installMenus} from './menus.mjs';
+import './page-motion.mjs';
 
 /* Shared navigation and progressively enhanced menus. */
 const masthead = document.querySelector('.masthead');

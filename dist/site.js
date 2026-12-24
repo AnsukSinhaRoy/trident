@@ -1,16 +1,19 @@
 import {icon} from './menus.mjs';
 import {drawEmblems} from './emblems.mjs';
-import { withResearch, paperAccount, periodStats, inr } from './research.mjs';
-import { calculatePerformance } from './metrics.mjs?v=redacted';
-import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs?v=redacted';
+import { withResearch, paperAccount, periodStats, inr, RESTATED } from './research.mjs';
+import { calculatePerformance } from './metrics.mjs';
+import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledgerURL, configureAgentPicker, setModelOptions } from './portfolio.mjs';
 
 (() => {
   if (!location.pathname.endsWith('execution.html') && ['#trades', '#execution'].includes(location.hash)) {
     location.replace(location.hash === '#trades' ? 'execution.html#ledger' : 'execution.html');
     return;
   }
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-  const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const currency = digits => {
+    const f = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return { format: n => f.format(n).replace('-', '−') };
+  };
+  const money = currency(0), rupees = currency(2);
   const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const dated = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const marketClock = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -39,14 +42,28 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
   let plotBounds;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let navAnimation = reducedMotion.matches ? 1 : 0, navStarted = false, navVisible = false;
+  // Heights on screen, so that switching models can move the line instead of replacing it.
+  let shownHeights = null, oldHeights = null, blend = 1;
+  function blendNAV() {
+    if (reducedMotion.matches || navAnimation < 1 || !shownHeights) return;
+    oldHeights = shownHeights; blend = 0;
+    const from = oldHeights, start = performance.now();
+    const tick = now => {
+      if (oldHeights !== from) return;
+      blend = 1 - (1 - Math.min(1, Math.max(0, now - start) / 520)) ** 3;
+      draw();
+      if (blend < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   function animateNAV() {
     if (!canvas || !profile || !navVisible || navStarted) return;
     navStarted = true;
     if (reducedMotion.matches) { navAnimation = 1; draw(); return; }
     const start = performance.now();
     function tick(now) {
-      const p = Math.min(1, (now-start)/780);
-      navAnimation = reducedMotion.matches || focusedDay !== null ? 1 : 1-Math.pow(1-p,3);
+      const p = Math.min(1, Math.max(0, now-start)/1350);
+      navAnimation = reducedMotion.matches || focusedDay !== null ? 1 : p < .5 ? 4*p**3 : 1-(2-2*p)**3/2;
       draw();
       if (navAnimation < 1) requestAnimationFrame(tick);
     }
@@ -54,7 +71,7 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
   }
 
   const safe = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  const fixed = (value, suffix = '') => value == null ? '—' : `${value.toFixed(2)}${suffix}`;
+  const fixed = (value, suffix = '') => value == null ? '—' : `${value.toFixed(2).replace('-', '−')}${suffix}`;
   const cash = value => value == null ? '—' : money.format(value);
   const marketName = index => index === 'BANKNIFTY' ? 'BANK NIFTY' : index;
   function range(days) {
@@ -91,6 +108,7 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     latestCard.hidden = false;
   }
 
+  const familyLines = {Trident: 'The first model and its revision', Kestrel: 'A second family on a larger account'};
   function renderDirectory(agents) {
     const families = new Map();
     for (const agent of agents) {
@@ -101,7 +119,7 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     const choices = document.getElementById('family-choices');
     directory.innerHTML = [...families].map(([family, versions]) => `
       <button type="button" class="family-card" data-family="${safe(family)}" aria-haspopup="dialog" aria-controls="family-dialog">
-        <span class="family-info"><strong>${safe(family)}</strong><span>${versions.length} ${versions.length === 1 ? 'model' : 'models'}</span></span>
+        <span class="family-info"><strong>${safe(family)}</strong><span>${versions.length} ${versions.length === 1 ? 'model' : 'models'}</span>${familyLines[family] ? `<span class="family-line">${familyLines[family]}</span>` : ''}</span>
         <canvas class="family-glyph" aria-hidden="true"></canvas>
         <span class="family-open">${icon('next')}</span>
       </button>`).join('');
@@ -118,7 +136,7 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
         const report = safe(performanceURL(agent));
         const capital = agent.backtest?.start ?? agent.startingCapital;
         return `<article class="version">
-          <h3>${safe(agent.name)}</h3><p>${inr(capital)} starting capital</p>
+          <h3>${safe(agent.name)}</h3><p>${inr(capital)} starting capital${agent.hasResults ? ` · ${agent.tickReplay ? 'Tick replay' : 'Paper trading'}` : ''}</p>
           <div>${agent.hasResults ? `<a href="${report}&amp;view=ticks" aria-label="${safe(agent.name)} since 7 September">${icon('clock')}Since 7 September</a>` : ''}
             ${agent.backtest ? `<a href="${report}" aria-label="${safe(agent.name)} five-year backtest">${icon('chart')}Five-year backtest</a>` : ''}
           </div></article>`;
@@ -136,18 +154,21 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     function activate(agent) {
       requestedAgent = agent.key;
       profile = calculatePerformance(agent);
-      if (agent.tickReplay) {
-        const {sharpe, sortino} = periodStats(paperAccount(profile));
-        Object.assign(profile, {sharpe, sortino});
-      }
+      // The same closing-NAV statistics as the performance report, so both pages show one figure.
+      const {sharpe, sortino, drawdown} = periodStats(paperAccount(profile));
+      Object.assign(profile, {sharpe, sortino, drawdown, markedDrawdown: profile.markedSessions ? profile.drawdown : null});
       startingCapital = profile.startingCapital;
       select.value = agent.key;
       document.getElementById('report-label').textContent = agent.name;
       document.getElementById('overview-history').href = performanceURL(agent);
       document.getElementById('overview-history').hidden = !agent.backtest;
       document.querySelector('.nav-performance').href = performanceURL(agent) + '&view=ticks';
-      document.getElementById('deployment-detail').textContent = agent.tickReplay ? 'Tick replay · Simulated fills' : 'Paper trading · Simulated fills';
-      document.getElementById('overview-note').textContent = 'Net results include modeled fees and slippage on recorded market ticks with 50 ms order latency.';
+      document.getElementById('deployment-detail').textContent = 'Simulated fills after costs';
+      document.querySelector('.deployment-label').textContent = agent.tickReplay ? 'Replay of recorded ticks from' : 'Tracking from';
+      document.getElementById('overview-note').textContent = (agent.tickReplay
+        ? `${agent.name} was run on recorded market ticks after the event, not live. `
+        : `${agent.name} trades on paper, without real money. Its published sessions are scored from the recorded order books. `) +
+        'Net results include modeled fees and slippage with 50 ms order latency. ' + RESTATED;
       renderOverview();
     }
     setModelOptions(select, choices);
@@ -166,6 +187,7 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     document.querySelector('#deployment-stamp').hidden = false;
     document.querySelector('#overview-report').href = performanceURL(profile) + '&view=ticks';
     canvas.setAttribute('aria-label', `${profile.name} closing NAV`);
+    document.querySelector('#proof-sessions').textContent = profile.daily.length;
     document.querySelector('#chart-period').textContent = `${profile.daily.length} recorded ${profile.daily.length === 1 ? 'session' : 'sessions'}`;
     const currentNAV = rupees.format(startingCapital + profile.net);
     document.querySelector('#chart-value').textContent = currentNAV;
@@ -184,14 +206,11 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
       profile.trades.length, fixed(profile.sharpe), fixed(profile.sortino),
       fixed(profile.profitFactor, '×'), fixed(profile.winRate == null ? null : profile.winRate * 100, '%')
     ]);
-    const drawdownBasis = profile.markedSessions === profile.daily.length ? 'Maximum drawdown includes intraday marks.'
-      : profile.markedSessions ? 'Maximum drawdown includes available intraday marks.' : 'Maximum drawdown uses closing NAV.';
-    document.querySelector('#metrics-note').textContent = `Sharpe and Sortino use daily net P&L, annualized over 252 sessions. ${drawdownBasis}`;
-    if (profile.tickReplay) {
-      document.querySelector('#metrics-note').textContent = 'Sharpe and Sortino use daily returns above a 3.75% annual risk-free rate, annualized over 252 sessions. Maximum drawdown uses closing NAV.';
-    }
+    document.querySelector('#metrics-note').textContent = 'Sharpe and Sortino use daily returns above a 3.75% annual risk-free rate, annualized over 252 sessions. Maximum drawdown uses closing NAV.' +
+      (profile.markedDrawdown < profile.drawdown - 1 ? ` Counting the intraday values that were recorded, the deepest fall was ${cash(profile.markedDrawdown)}.` : '');
     renderLatestSession();
     renderStatus();
+    blendNAV();
     clearDay();
     animateNAV();
   }
@@ -239,6 +258,13 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     const last = values.length - 1;
     const x = index => left + index / last * (right - left);
     const y = value => bottom - (value - low) / (high - low) * (bottom - top);
+    const heights = values.map((value, index) => {
+      if (blend === 1 || !oldHeights) return y(value);
+      const at = index / last * (oldHeights.length - 1), a = Math.floor(at), b = Math.min(oldHeights.length - 1, a + 1);
+      const old = oldHeights[a] + (oldHeights[b] - oldHeights[a]) * (at - a);
+      return old + (y(value) - old) * blend;
+    });
+    shownHeights = heights;
     plotBounds = { left, right, x };
 
     ctx.font = '12px Segoe UI, sans-serif';
@@ -266,19 +292,20 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     ctx.save();
     if (navAnimation < 1) { ctx.beginPath(); ctx.rect(left-4,0,(right-left+8)*navAnimation,height); ctx.clip(); }
     const fill = ctx.createLinearGradient(0, top, 0, bottom);
-    fill.addColorStop(0, chartColor('--chart-fill'));
-    fill.addColorStop(1, '#557fa100');
+    const lineColor = chartColor(`--${profile.key}`) || chartColor('--chart-accent');
+    fill.addColorStop(0, `${lineColor}2e`);
+    fill.addColorStop(1, `${lineColor}00`);
     ctx.beginPath();
     ctx.moveTo(x(0), bottom);
-    values.forEach((value, index) => ctx.lineTo(x(index), y(value)));
+    heights.forEach((height, index) => ctx.lineTo(x(index), height));
     ctx.lineTo(x(last), bottom);
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
 
     ctx.beginPath();
-    values.forEach((value, index) => index ? ctx.lineTo(x(index), y(value)) : ctx.moveTo(x(index), y(value)));
-    ctx.strokeStyle = chartColor('--chart-accent');
+    heights.forEach((height, index) => index ? ctx.lineTo(x(index), height) : ctx.moveTo(x(index), height));
+    ctx.strokeStyle = lineColor;
     ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round';
     ctx.stroke();
@@ -294,16 +321,22 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
     }
     const endpoint = visualDay ?? focusedDay ?? last;
     const a = Math.floor(endpoint), b = Math.min(last, a+1);
-    const interpolated = values[a] + (values[b]-values[a])*(endpoint-a);
-    const px = x(endpoint), py = y(interpolated);
+    const px = x(endpoint), py = heights[a] + (heights[b]-heights[a])*(endpoint-a);
     if (focusedDay !== null) {
       ctx.beginPath(); ctx.arc(px, py, 8, 0, 2*Math.PI); ctx.fillStyle = '#315f8920'; ctx.fill();
     }
     ctx.beginPath();
     ctx.arc(px, py, focusedDay === null ? 3.5 : 4.5, 0, 2 * Math.PI);
-    ctx.fillStyle = chartColor('--chart-accent'); ctx.fill();
+    ctx.fillStyle = lineColor; ctx.fill();
     if (focusedDay !== null) {ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();}
     ctx.restore();
+    // The same point of light that crosses the banner draws the line.
+    if (navAnimation > 0 && navAnimation < 1) {
+      const tip = Math.max(left, Math.min(right, left - 4 + (right - left + 8) * navAnimation)), at = (tip - left) / (right - left) * last;
+      const i = Math.min(last - 1, Math.floor(at)), height = heights[i] + (heights[i + 1] - heights[i]) * (at - i);
+      for (const [radius, alpha] of [[13, '1f'], [6.5, '4d']]) { ctx.beginPath(); ctx.arc(tip, height, radius, 0, 2 * Math.PI); ctx.fillStyle = lineColor + alpha; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(tip, height, 2.8, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = lineColor; ctx.lineWidth = 1.6; ctx.stroke();
+    }
   }
 
   function positionTooltip() {
@@ -452,7 +485,8 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
         renderLedger();
       }
       snapshotText = text;
-    } catch {
+    } catch (error) {
+      console.error(error);
       if (profile) return;
       if (canvas) {
         directory.setAttribute('aria-busy','false');
@@ -524,19 +558,11 @@ import { readAgents, selectAgent, latestSession, netTotal, performanceURL, ledge
 
   if (canvas) new IntersectionObserver(([entry], observer) => {
     if (entry.isIntersecting) { navVisible = true; animateNAV(); observer.disconnect(); }
-  }, {rootMargin:'240px 0px'}).observe(canvas);
+  }, {threshold: .35}).observe(canvas);
   const ambient = new IntersectionObserver(entries => {
     for (const entry of entries) entry.target.classList.toggle('is-in-view', entry.isIntersecting);
   }, {threshold: .08});
   document.querySelectorAll('.performance-analysis-cta,.analysis-hero,.analysis-next').forEach(el=>ambient.observe(el));
-  const reveal = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) {
-      Array.from(entry.target.children).forEach((child,index)=>child.style.setProperty('--motion-index',Math.min(index,7)));
-      entry.target.classList.add('revealed');
-      reveal.unobserve(entry.target);
-    }
-  }, { rootMargin: '120px 0px' });
-  document.querySelectorAll('[data-reveal]').forEach(element => reveal.observe(element));
   // Performance owns its archive request and refresh timer in analysis-page.mjs.
   if (!loadingRegion) return;
   void loadSnapshot();

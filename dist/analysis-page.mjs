@@ -1,9 +1,10 @@
 import {icon} from './menus.mjs';
 import {withResearch, paperAccount} from './research.mjs';
-import {showAccount, showFamily} from './account-view.mjs?v=fixed-capital';
-import {calculatePerformance} from './metrics.mjs?v=redacted';
-import {researchMetrics} from './research-metrics.mjs?v=redacted';
-import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker} from './portfolio.mjs?v=redacted';
+import {showAccount, showFamily} from './account-view.mjs';
+import {calculatePerformance} from './metrics.mjs';
+import {researchMetrics} from './research-metrics.mjs';
+import {moving, whenSeen, sweep, rise, morph} from './motion.mjs';
+import {readAgents,selectAgent,performanceURL,ledgerURL,configureAgentPicker} from './portfolio.mjs';
 const $=id=>document.getElementById(id);
 const cash=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
 const money=n=>n==null?'—':cash.format(n);
@@ -65,10 +66,20 @@ function drawChart(el) {
       <rect x="${lineX(i)}" y="${top}" width="${dx}" height="${bottom-top}" fill="transparent"/>
     </a>`;
   }).join('');
-  else {const path=key=>`M ${lineX(0)} ${y(0)} `+rows.map((d,i)=>`L ${lineX(i+1)} ${y(d[key])}`).join(' ');marks=`<path d="${path('full')}" class="series-full"/><path d="${path('adjusted')}" class="series-adjusted"/>`+rows.map((d,i)=>`<rect class="chart-hit" tabindex="0" role="img" data-index="${i}" aria-label="${dayLabel(d.day)}: all ${money(d.full)}, excluding flagged trades ${money(d.adjusted)}" x="${lineX(i)}" y="${top}" width="${dx}" height="${bottom-top}"><title>${dayLabel(d.day)}: all ${money(d.full)}; adjusted ${money(d.adjusted)}</title></rect>`).join('');}
+  else {const path=key=>`M ${lineX(0)} ${y(0)} `+rows.map((d,i)=>`L ${lineX(i+1)} ${y(d[key])}`).join(' ');marks=`<g class="pen"><path d="${path('full')}" class="series-full"/><path d="${path('adjusted')}" class="series-adjusted" data-morph="adjusted" data-pulse/></g>`+rows.map((d,i)=>`<rect class="chart-hit" tabindex="0" role="img" data-index="${i}" aria-label="${dayLabel(d.day)}: all ${money(d.full)}, excluding flagged trades ${money(d.adjusted)}" x="${lineX(i)}" y="${top}" width="${dx}" height="${bottom-top}"><title>${dayLabel(d.day)}: all ${money(d.full)}; adjusted ${money(d.adjusted)}</title></rect>`).join('');}
   el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="group" aria-label="${mode==='bars'?'Daily net profit and loss':'Cumulative profit comparison'}">${ticks.join('')}${marks}${labels.join('')}</svg>`;
-  if (!old && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.animate([{opacity: .45}, {opacity: 1}], {duration: 220, easing: 'ease-out'});
+  if (!old && moving()) {
+    el.classList.add('awaiting', 'awaiting-bars');
+    whenSeen(el, () => {
+      el.classList.remove('awaiting', 'awaiting-bars');
+      if (!moving()) return;
+      if (mode === 'bars') { rise([...el.querySelectorAll('.daily-bar')], y(0)); return; }
+      // Both lines are drawn as one. Then the flagged wins are taken away, and the gap opens.
+      const adjusted = el.querySelector('.series-adjusted'), full = el.querySelector('.series-full').getAttribute('d'), final = adjusted.getAttribute('d');
+      adjusted.setAttribute('d', full);
+      const finish = () => { if (!adjusted.isConnected) return; adjusted.setAttribute('d', final); morph(el, new Map([['adjusted', full]]), 1100); };
+      if (!sweep(el.firstElementChild, {duration: 1150, done: finish})) finish();
+    });
   }
   const reading=$(mode==='bars'?'daily-reading':'sensitivity-reading');
   function read(e){const node=e.target.closest('[data-index]');if(!node)return;const d=rows[Number(node.dataset.index)];reading.textContent=mode==='bars'?`${dayLabel(d.day)} · ${money(d.net)}${d.excluded?` · ${d.excludedCount} flagged · adjusted ${money(d.adjustedNet)}`:''}`:`${dayLabel(d.day)} · Full ${money(d.full)} · Adjusted ${money(d.adjusted)}`;}
@@ -183,12 +194,13 @@ async function load() {
     document.querySelector('.analysis-disclosure').textContent =
       (agent.tickReplay ? 'Tick replay' : 'Paper trading') + ' · Net P&L after simulated charges';
     $('report-ledger').hidden = false;
-    $('report-content').hidden = false;
+    $('report-content').hidden = $('report-jump').hidden = false;
     summary.hidden = Boolean(agent.backtest);
     render(currentAgent, researchMetrics(currentAgent));
     $('analysis-error').hidden = true;
     lastText = text;
-  } catch {
+  } catch (error) {
+    console.error(error);
     $('analysis-error').hidden = false;
     $('analysis-error').textContent = current || !$('account').hidden
       ? 'Could not refresh the archive. Showing the last loaded snapshot.'
