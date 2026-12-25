@@ -48,26 +48,26 @@ test('all tick accounts reconcile through the same session and keep their capita
   assert.equal(selectAgent(ledger, null).key, 'trident-2');
   const accounts = [];
   for (const [key, capital, count, previous, close, latestCount, net] of [
-    ['trident-1', 500000, 170, 1045729.21, 1045729.21, 0, 0],
-    ['trident-2', 500000, 130, 1174259.81, 1174259.81, 0, 0],
-    ['kestrel-1', 1500000, 157, 2079604.51, 2079324.78, 1, -279.73]
+    ['trident-1', 500000, 175, 1017106.88, 1027518.90, 3, 10412.02],
+    ['trident-2', 500000, 134, 1177036.43, 1163081.42, 3, -13955.01],
+    ['kestrel-1', 1500000, 161, 2081811.04, 2067856.03, 3, -13955.01]
   ]) {
     const profile = calculatePerformance(selectAgent(ledger, key));
     const account = paperAccount(profile);
     accounts.push(account);
     assert.equal(account.start, capital);
     assert.equal(account.trades, count);
-    assert.equal(account.closes.length, 74);
+    assert.equal(account.closes.length, 75);
     assert.equal(account.closes[0][0], '2026-09-07');
     assert.deepEqual(account.closes.slice(-2).map(([day, v]) => [day, +v.toFixed(2)]),
-      [['2026-12-22', previous], ['2026-12-23', close]]);
+      [['2026-12-23', previous], ['2026-12-24', close]]);
     const session = latestSession(profile);
     assert.equal(session.trades.length, latestCount);
     assert.equal(session.net, net);
     assert.equal(session.trades.reduce((total,t) => total + Math.round(t.net*100), 0), Math.round(net*100));
-    assert.equal(ledgerURL(profile, session.day), 'execution.html?agent=' + key + '&day=2026-12-23#ledger');
+    assert.equal(ledgerURL(profile, session.day), 'execution.html?agent=' + key + '&day=2026-12-24#ledger');
   }
-  assert.equal(sharedWindow(accounts)[0].closes.length, 74);
+  assert.equal(sharedWindow(accounts)[0].closes.length, 75);
 });
 
 test('the public archive withholds everything that could identify a trade', () => {
@@ -85,7 +85,7 @@ test('the public archive withholds everything that could identify a trade', () =
     assert.equal(profile.totals.charges % 100, 0);
     assert.ok(Math.abs(profile.totals.gross - profile.totals.charges - netTotal(profile.trades)) < 0.01);
   }
-  assert.equal(readAgents(text).find(a => a.key === 'kestrel-1').shared['trident-2'], 128);
+  assert.equal(readAgents(text).find(a => a.key === 'kestrel-1').shared['trident-2'], 132);
 });
 
 test('public export contains only account aggregates and ordered daily closing values', () => {
@@ -136,6 +136,6 @@ test('comparison curves preserve rupee balances across different capital bases',
 test('ledger net totals follow filters', () => {
   const kestrel = calculatePerformance(selectAgent(readAgents(data('portfolio')), 'kestrel-1'));
   assert.equal(netTotal(kestrel.trades.filter(t => t.day === '2026-12-16')), -11807.94);
-  assert.equal(netTotal(kestrel.trades), 579324.78);
+  assert.equal(netTotal(kestrel.trades), 567856.03);
   assert.equal(netTotal([]), 0);
 });

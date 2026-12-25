@@ -92,7 +92,7 @@ Add each agent version as a separate entry in `profiles`, with a stable `id`, di
 
 Use `performance.html?agent=trident-2&compare=family` for a side-by-side comparison on shared sessions. Use `performance.html?agent=trident-2` for a historical report and append `&view=ticks` for its separate tick simulation. Only agents with published trades expose a ledger.
 
-Results from 16 to 18 December 2026 were restated on 24 December, when all three models were replayed on the completed recordings. The home and performance pages say so (`RESTATED` in `dist/research.mjs`).
+Results from 16 to 18 December 2026 were restated on 24 December, when all three models were replayed on the completed recordings. On 25 December all 75 sessions were replayed again after two recordings were repaired. About 90 minutes missing from 2 November are filled with simulated option prices based on one-minute index data, which changed results on 2 and 3 November. Order books that had stopped updating on 15 December are replaced with prices based on actual trades, which changed one Trident 1 trade. The home and performance pages mention the restated dates (`RESTATED` in `dist/research.mjs`).
 
 ## Historical data refresh
 

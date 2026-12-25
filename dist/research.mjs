@@ -166,4 +166,4 @@ export function fixedCapitalYears(account) {
 }
 
 // Shown with every forward record: published results changed, so the site says so.
-export const RESTATED = 'Results from 16 to 18 December 2026 were restated on 24 December, when the models were replayed on the completed recordings.';
+export const RESTATED = 'Results for 2 and 3 November and 15 December 2026 were restated on 25 December, after two recordings were repaired. About 90 minutes missing from 2 November are filled with simulated option prices based on one-minute index data, and order books that had stopped updating on 15 December use prices based on actual trades. Results from 16 to 18 December were restated on 24 December, when the models were replayed on the completed recordings.';
