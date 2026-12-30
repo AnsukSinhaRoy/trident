@@ -157,6 +157,21 @@ export function pnlSharpe(pnl) {
   return sd > 0 ? mean(pnl) / sd * Math.sqrt(252) : null;
 }
 
+// The same daily results multiplied by one constant, so that volatility is `target` of starting
+// capital a year. The Sharpe ratio is unchanged. `years` holds each year's unscaled return.
+export function equalRisk(pnl, {capital, years, target = .1}) {
+  const scale = target / (deviation(pnl) * Math.sqrt(252) / capital);
+  return {scale, annual: mean(years) * scale, worstYear: Math.min(...years) * scale,
+    drawdown: maxDrawdown(pnl) / capital * scale, sharpe: pnlSharpe(pnl)};
+}
+
+// How far daily results are from a bell curve, and whether one day says anything about the next.
+export function shape(pnl, capital) {
+  const m = mean(pnl), e = pnl.map(x => x - m), variance = mean(e.map(x => x * x)), sd = Math.sqrt(variance);
+  return {skew: mean(e.map(x => (x / sd) ** 3)), kurtosis: mean(e.map(x => (x / sd) ** 4)),
+    lagOne: sum(e.slice(1).map((x, i) => x * e[i])) / pnl.length / variance, shortfall: expectedShortfall(pnl) / capital};
+}
+
 // Was the forward record run at the backtest's risk? Compares its daily volatility and its
 // Sharpe ratio with every backtest window of the same length.
 export function riskMatch(pnl, forward) {
@@ -236,6 +251,15 @@ export function breakingPoints(pnl, setting) {
   return {costs: zero('costs', 1), haircut: zero('haircut', 0), missed};
 }
 
+// The bootstrap's average block length is a choice, so its effect is shown.
+export const BLOCKS = [5, 10, 20, 60];
+export function blockSensitivity(pnl, options) {
+  return BLOCKS.map(block => {
+    const {annual, drawdown} = resample(pnl, {...options, block});
+    return {block, lo: annual.lo, hi: annual.hi, drawdown: drawdown.mid, deeperShare: drawdown.deeperShare};
+  });
+}
+
 // Everything the research page needs for one model. `forward` is the forward record's daily net P&L.
 export function robustness({backtest, forward = [], years = 5}) {
   const pnl = dailyPnl(backtest), capital = backtest.start;
@@ -244,7 +268,7 @@ export function robustness({backtest, forward = [], years = 5}) {
   if (window) for (const key of ['observed', 'lo', 'mid', 'hi']) window[key] /= capital;
   const risk = comparable ? riskMatch(pnl, forward) : null;
   if (risk) for (const key of ['observed', 'lo', 'mid', 'hi', 'max']) risk[key] /= capital;
-  return {sessions: pnl.length, sharpe: pnlSharpe(pnl), ...resample(pnl, {capital, years}), probability: deflatedSharpe(pnl),
+  return {sessions: pnl.length, sharpe: pnlSharpe(pnl), ...resample(pnl, {capital, years}), blocks: blockSensitivity(pnl, {capital, years}), probability: deflatedSharpe(pnl),
     trials: trialsSurvived(pnl), removal: removalCurve(pnl, 40), erase: sessionsToErase(pnl), halves: halves(pnl), window, risk,
     cone: risk && {recorded: forwardCone(pnl, forward, {capital}), matched: forwardCone(pnl, forward, {capital, scale: risk.ratio})},
     rolling: rollingSharpe(pnl)};

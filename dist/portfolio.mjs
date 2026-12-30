@@ -19,9 +19,6 @@ export function readAgents(text) {
     const totals = { gross: 0, charges: 0, itemised: 0, chargeMix: {}, ...raw.totals };
     const profile = { ...defaults, ...raw, sessions, trades, startingCapital, totals };
     profile.key = publicKey(raw.id);
-    // Trades in common are counted before contract details are withheld.
-    profile.shared = Object.fromEntries((snapshot.sharedTrades ?? []).filter(s => s.a === raw.id || s.b === raw.id)
-      .map(s => [publicKey(s.a === raw.id ? s.b : s.a), s.count]));
     profile.family ||= raw.name;
     profile.markets ||= [...new Set(trades.map(trade => trade.underlying).filter(Boolean))];
     profile.hasResults = sessions.length > 0 && Number.isFinite(startingCapital) && startingCapital > 0;

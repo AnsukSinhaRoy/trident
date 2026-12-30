@@ -23,19 +23,19 @@ async function load() {
   const {tstat} = researchNotes(agents, {tests: false}).models.find(m => m.key === agent.key).backtest;
   if (tstat != null) {
     set('tstat', `t ≈ ${tstat.toFixed(1)}`);
-    set('tstatText', `${name}’s five-year t-statistic. The bar rises when several strategies have been tried, and the forward record is still too short to judge.`);
+    set('tstatText', `${name}’s five-year t-statistic. The bar used here is 3, because several ideas were tried. The newer record is too short to say.`);
   }
   const erase = sessionsToErase(pnl);
   set('erase', `${erase} days`);
-  set('eraseText', `Without its best ${erase} of ${count.format(pnl.length)} sessions, ${name}’s five-year profit disappears.`);
+  set('eraseText', `Without its best ${erase} of ${count.format(pnl.length)} sessions, ${name} would have made nothing in five years.`);
   const {drawdown} = resample(pnl, {capital: backtest.start, years: 5});
   set('deeper', pct(drawdown.deeperShare));
-  set('deeperText', `Share of resampled histories in which ${name} suffers a deeper drawdown than the one recorded.`);
+  set('deeperText', `Share of reshuffled histories that fall further than ${name} did, using blocks of about ten sessions.`);
 
   if (!agent.hasResults || agent.daily.length < 3) return;
   const cone = forwardCone(pnl, agent.daily.map(d => d.net), {capital: backtest.start}), days = agent.daily.map(d => day.format(new Date(d.day)));
   document.getElementById('teaser-figure').hidden = false;
-  set('coneName', `${name}, forward record`);
+  set('coneName', `${name}, ${agent.tickReplay ? 'replay' : 'live paper record'}`);
   document.getElementById('teaser-key').className = `swatch line-key ${agent.key}`;
   fanChart(document.getElementById('teaser-chart'), document.getElementById('teaser-reading'), {
     cone, model: agent.key, format: pct, labels: days, height: 400,

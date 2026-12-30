@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://trident-fawn.vercel.app/sitemap.xml

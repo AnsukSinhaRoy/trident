@@ -57,7 +57,9 @@ def check(research: list[dict], portfolio: dict) -> list[str]:
         expect(days == sorted(set(days)), f"{name}: sessions are repeated or out of order")
         for trade in profile["trades"]:
             expect(set(trade) == TRADE_FIELDS, f"{name}: a trade publishes {sorted(set(trade) ^ TRADE_FIELDS)}")
+            expect(trade["net"] % 100 == 0, f"{name}: a trade result is not rounded")
             expect(trade["day"] in days, f"{name}: a trade falls outside the recorded sessions")
+        expect(all(value % 100 == 0 for s in profile["sessions"] for value in s.get("marks", {}).values()), f"{name}: a mark is not rounded")
         totals, net = profile["totals"], sum(trade["net"] for trade in profile["trades"])
         expect(abs(totals["gross"] - totals["charges"] - net) < 0.02, f"{name}: gross less charges is not net")
         expect(totals["charges"] % 100 == 0, f"{name}: the charge total is not rounded")

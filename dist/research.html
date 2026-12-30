@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="The reasoning behind Ceryn: a one-minute summary, eight robustness tests, a stress lab, how results are validated, and what the record does and does not show.">
+  <meta name="description" content="Notes on building agents that trade options in simulation: what was tested, what held and what did not.">
   <meta name="theme-color" content="#f7f9fb">
   <title>Research notes · Ceryn</title>
 
-  <link rel="canonical" href="research.html">
+  <link rel="canonical" href="https://trident-fawn.vercel.app/research.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ceryn">
   <meta property="og:title" content="Research notes · Ceryn">
-  <meta property="og:description" content="How the models are validated, eight robustness tests, and a stress lab for your own assumptions.">
-  <meta property="og:url" content="research.html">
-  <meta property="og:image" content="social-card.png">
+  <meta property="og:description" content="Notes on building agents that trade options in simulation: what was tested, what held and what did not.">
+  <meta property="og:url" content="https://trident-fawn.vercel.app/research.html">
+  <meta property="og:image" content="https://trident-fawn.vercel.app/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ceryn: automated options trading research">
@@ -70,125 +70,209 @@
 
   <main id="main">
     <section class="execution-hero research-banner" data-banner="research" aria-labelledby="notes-title"><div class="wrap research-banner-inner">
-      <div class="research-banner-copy"><p class="kicker">Research notes · Working paper</p><h1 id="notes-title">The work behind the numbers<span>.</span></h1><p class="hero-deck">What Ceryn is trying to learn, the principles every model is held to, how the models evolved, and what the evidence does — and does not — support. Strategy logic stays private; the reasoning and the tests are here.</p></div>
-      <div class="research-banner-meta"><p class="banner-meta-label">Figures computed from the published archive</p><p id="notes-asof">Loading the record…</p><a class="banner-action" href="#tests">Jump to the robustness tests <span aria-hidden="true">↘</span></a><a class="banner-action" href="#lab">Try to break it yourself <span aria-hidden="true">↘</span></a></div>
+      <div class="research-banner-copy"><p class="kicker">Research notes</p><h1 id="notes-title">Can an agent trade options on its own<span>?</span></h1><p class="hero-deck">Three agents, five years of Indian index options and simulated money. These notes cover what was tested, what held and what did not.</p></div>
+      <div class="research-banner-meta"><p class="banner-meta-label">Figures computed from the published archive</p><p id="notes-asof">Loading the record…</p><a class="banner-action" href="#tests">Jump to the robustness tests <span aria-hidden="true">↘</span></a><a class="banner-action" href="#lab">Change the assumptions yourself <span aria-hidden="true">↘</span></a></div>
     </div></section>
 
     <section class="section notes-section"><div class="wrap">
       <dl class="notes-glance" id="notes-glance" aria-label="Research at a glance" aria-busy="true">
         <div><dt>Models published</dt><dd>3</dd><span>Two families: Trident and Kestrel</span></div>
         <div><dt>Backtest trades</dt><dd data-fill="backtestTrades">—</dd><span>Five years of NIFTY options, one window for every model</span></div>
-        <div><dt>Forward sessions</dt><dd data-fill="sessions">—</dd><span data-fill="window">Recorded order books, simulated fills</span></div>
+        <div><dt>Forward sessions</dt><dd data-fill="sessions">—</dd><span data-fill="window">One live record, two replays</span></div>
         <div><dt>Charges modeled</dt><dd data-fill="fees">—</dd><span data-fill="feeTrades">Fill-by-fill, deducted from every result</span></div>
       </dl>
 
+      <section class="abstract" aria-labelledby="abstract-title">
+        <h2 id="abstract-title">Where things stand</h2>
+        <p>I have built three agents so far, along with a simulator that fills their orders against recorded markets. An agent that makes money in a simulation may only have been lucky, so most of the work has gone into testing that. <span data-fill="abstract"></span> No real money is involved.</p>
+      </section>
+
       <section class="minute" id="minute" aria-labelledby="minute-title" aria-busy="true">
-        <header><p class="kicker">Short on time?</p><h2 id="minute-title">The research in one minute</h2><p>Six questions, six plain answers. Each links to the test behind it.</p></header>
+        <header><p class="kicker">Summary</p><h2 id="minute-title">Six questions</h2><p>Where each one stands today, and what would change the answer.</p></header>
         <ol>
-          <li><h3>Is there a real edge in the backtest?</h3><p data-fill="q1">—</p><span data-verdict="q1"></span><a class="text-link" href="#test-1" aria-label="See the evidence: Is there a real edge in the backtest?">Sampling error</a></li>
-          <li><h3>Has the forward record confirmed it?</h3><p data-fill="q2">—</p><span data-verdict="q2"></span><a class="text-link" href="#f3" aria-label="See the evidence: Has the forward record confirmed it?">Significance</a></li>
-          <li><h3>How many days actually matter?</h3><p data-fill="q3">—</p><span data-verdict="q3"></span><a class="text-link" href="#test-4" aria-label="See the evidence: How many days actually matter?">Fragility</a></li>
-          <li><h3>Could losses run deeper than shown?</h3><p data-fill="q4">—</p><span data-verdict="q4"></span><a class="text-link" href="#test-3" aria-label="See the evidence: Could losses run deeper than shown?">Path luck</a></li>
-          <li><h3>Is the edge fading?</h3><p data-fill="q5">—</p><span data-verdict="q5"></span><a class="text-link" href="#test-5" aria-label="See the evidence: Is the edge fading?">Stability</a></li>
-          <li><h3>Are three models three separate bets?</h3><p data-fill="q6">—</p><span data-verdict="q6"></span><a class="text-link" href="#f5" aria-label="See the evidence: Are three models three separate bets?">Correlation</a></li>
+          <li><h3>Did the agents find something real?</h3><p data-fill="q1">—</p><p class="flip"><b>This would change with</b> a profit range that includes zero, or more ideas tried than the selection test allows for.</p><span data-verdict="q1"></span><a class="text-link" href="#test-1" aria-label="See the evidence: Did the agents find something real?">Sampling error</a></li>
+          <li><h3>Has it held up since?</h3><p data-fill="q2">—</p><p class="flip"><b>This would change with</b> a longer run, with the agents locked before it starts.</p><span data-verdict="q2"></span><a class="text-link" href="#f3" aria-label="See the evidence: Has it held up since?">Significance</a></li>
+          <li><h3>How many days made the money?</h3><p data-fill="q3">—</p><p class="flip"><b>This would change with</b> profit spread over far more days than this.</p><span data-verdict="q3"></span><a class="text-link" href="#test-4" aria-label="See the evidence: How many days made the money?">Fragility</a></li>
+          <li><h3>Could it have gone worse?</h3><p data-fill="q4">—</p><p class="flip"><b>This cannot be settled</b> with this data, which only shows how likely a deeper fall is.</p><span data-verdict="q4"></span><a class="text-link" href="#test-3" aria-label="See the evidence: Could it have gone worse?">Path luck</a></li>
+          <li><h3>Is it wearing off?</h3><p data-fill="q5">—</p><p class="flip"><b>This would change with</b> one more year of data, in either direction.</p><span data-verdict="q5"></span><a class="text-link" href="#test-5" aria-label="See the evidence: Is it wearing off?">Stability</a></li>
+          <li><h3>Are these really three different agents?</h3><p data-fill="q6">—</p><p class="flip"><b>This would change with</b> the two of them drifting apart over a longer run.</p><span data-verdict="q6"></span><a class="text-link" href="#f5" aria-label="See the evidence: Are these really three different agents?">Correlation</a></li>
         </ol>
       </section>
 
       <nav class="notes-contents" aria-label="On this page">
-        <a href="#question"><b>01</b>Question</a><a href="#principles"><b>02</b>Principles</a><a href="#evolution"><b>03</b>Evolution</a><a href="#validation"><b>04</b>Validation</a><a href="#findings"><b>05</b>Findings</a><a href="#tests"><b>06</b>Robustness</a><a href="#lab"><b>07</b>Stress lab</a><a href="#next"><b>08</b>Next</a>
+        <a href="#question"><b>01</b>Why</a><a href="#validation"><b>02</b>Approach</a><a href="#evolution"><b>03</b>Agents</a><a href="#tests"><b>04</b>Luck?</a><a href="#robust"><b>05</b>Fragile?</a><a href="#risk"><b>06</b>Risky?</a><a href="#findings"><b>07</b>Since then</a><a href="#wrong-turns"><b>08</b>Didn’t work</a><a href="#lab"><b>09</b>Lab</a><a href="#next"><b>10</b>Next</a>
       </nav>
 
       <!-- 01 -->
       <section class="notes-chapter" id="question" aria-labelledby="question-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">01</p><div><p class="kicker">The research question</p><h2 id="question-title">Can a systematic agent make reliable decisions when the market it learned from keeps changing?</h2></div></header>
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">01</p><div><p class="kicker">The question</p><h2 id="question-title">How would I know if it was just luck?</h2></div></header>
         <div class="notes-prose" data-reveal>
-          <p>Index options are a demanding test of decision-making. The payoff is non-linear, time itself changes what a position is worth, and with weekly expiries the cost of being wrong arrives quickly. NIFTY and Bank NIFTY options are also among the most actively traded index options in the world, which makes execution something that can be measured against a real order book rather than assumed.</p>
-          <p>My academic work is on estimation in rapidly time-varying wireless channels and on reinforcement-learning agents that must adapt to radio conditions they were not trained on. Both are versions of one problem: a model built in one environment and used in another. Ceryn asks the same question of markets, and splits it into three parts.</p>
+          <p>I work on estimating wireless channels that change quickly, and before that on reinforcement-learning agents facing radio conditions they had not been trained on. In both, something built in one environment has to work in another. Markets have the same problem.</p>
+          <p>Options make it harder. Prices are noisy, the market’s behaviour drifts, and a position can lose value simply because a day went by. An agent with no skill can also look good for a long time, and most of these notes are about telling the two apart.</p>
         </div>
-        <div class="methods-grid notes-pillars" data-reveal>
-          <article class="model-card"><p class="notes-tag">Selection</p><h3>Which contract, not only which direction</h3><p>Two views on the index can be equally right and still earn very different results depending on strike, expiry and premium. Contract selection is treated as part of the decision, not an afterthought.</p></article>
-          <article class="model-card"><p class="notes-tag">Risk</p><h3>How much to risk, and when to stop</h3><p>Position size, holding time and exit rules decide whether a correct idea survives an adverse stretch. Each model is judged on drawdown and dispersion, not only on return.</p></article>
-          <article class="model-card"><p class="notes-tag">Execution</p><h3>What survives realistic fills and Indian charges</h3><p>The forward record fills against recorded order books with 50 ms latency. The backtests use one-minute data with simulated slippage. Both are net of NSE charges, because an edge that disappears after costs is not an edge.</p></article>
-        </div>
+        <section class="ml-frame" aria-labelledby="frame-title" data-reveal>
+          <h3 id="frame-title">The setup, if you think in machine-learning terms</h3>
+          <dl>
+            <div><dt>What the agent observes</dt><dd>Index and option prices as they arrive, plus the visible queue of buy and sell orders. It is noisy and incomplete.</dd></div>
+            <div><dt>What it decides</dt><dd>Whether to act, which contract to choose, how much to risk and when to stop. It runs without manual intervention.</dd></div>
+            <div><dt>How it is scored</dt><dd>By the money left after costs. I also look at how rough the ride was, and how easily luck could have done the same.</dd></div>
+            <div><dt>What shifts</dt><dd>The market itself. The agents were built on past years and have to act in months that may behave differently.</dd></div>
+            <div><dt>What the simulator leaves out</dt><dd>Any reaction from the market. Orders fill against recorded prices, and nobody responds to them.</dd></div>
+            <div><dt>What stays private</dt><dd>How the agents decide: their inputs, rules, sizing and timing.</dd></div>
+          </dl>
+        </section>
+        <details class="more-evidence glossary"><summary><span><b>New to finance?</b> Eleven terms used on this page, in plain words</span></summary><div><dl>
+          <div><dt>NIFTY, Bank NIFTY</dt><dd>Indexes that track large Indian companies and Indian banks.</dd></div>
+          <div><dt>Option</dt><dd>A contract whose value depends on where an index goes, and by when. The price paid for it is the premium.</dd></div>
+          <div><dt>Backtest</dt><dd>Running an agent over historical data to see what it would have done.</dd></div>
+          <div><dt>Paper trading</dt><dd>Running on live market data with simulated orders and no real money.</dd></div>
+          <div><dt>Replay</dt><dd>Running an agent afterwards over recorded live data, tick by tick.</dd></div>
+          <div><dt>Sharpe ratio</dt><dd>Average return divided by how much returns vary, per year. It is a signal-to-noise ratio: 0 is no edge.</dd></div>
+          <div><dt>Volatility</dt><dd>The standard deviation of returns. It is used here as the measure of how much risk was taken.</dd></div>
+          <div><dt>Drawdown</dt><dd>The fall from the highest balance so far to a later low.</dd></div>
+          <div><dt>Slippage</dt><dd>The gap between the price seen when deciding and the price actually obtained.</dd></div>
+          <div><dt>t-statistic</dt><dd>How many standard errors a result sits from zero. Around 2 is the usual bar, and 3 is safer after many attempts.</dd></div>
+          <div><dt>Lakh</dt><dd>100,000. The Trident accounts start at ₹5 lakh (₹500,000).</dd></div>
+        </dl></div></details>
       </section>
-
       <!-- 02 -->
-      <section class="notes-chapter" id="principles" aria-labelledby="principles-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">02</p><div><p class="kicker">Design principles</p><h2 id="principles-title">What stays fixed, whichever model is running</h2></div></header>
-        <ol class="principles" data-reveal>
-          <li><h3>Payoff asymmetry over hit rate</h3><p>I do not optimize for win rate. A model that is right less than half the time can still compound if its average win is clearly larger than its average loss.</p><p class="principle-evidence" data-fill="asymmetry"></p></li>
-          <li><h3>Losses bounded at the position</h3><p>The most a Trident position can lose is known when the order is sent. Risk is decided at entry rather than discovered later.</p><p class="principle-evidence" data-fill="bounded"></p></li>
-          <li><h3>Costs are part of the model</h3><p>Brokerage, STT, exchange charges, SEBI fees, stamp duty, GST and slippage are computed fill by fill. Turnover that does not pay for itself shows up immediately.</p><p class="principle-evidence" data-fill="costs"></p></li>
-          <li><h3>One test for every model</h3><p>Every version runs on the same five-year window, the same fill model and the same metrics. A newer model does not get an easier exam.</p><p class="principle-evidence" data-fill="sameTest"></p></li>
-        </ol>
+      <section class="notes-chapter" id="validation" aria-labelledby="validation-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">02</p><div><p class="kicker">Approach</p><h2 id="validation-title">Trying not to fool myself</h2><p class="notes-lede">A backtest is easy to make look good, often without meaning to. The first list is what guards against that here. The second is what it does not cover.</p></div></header>
+        <div class="validation-grid" data-reveal>
+          <section class="validation-col" aria-labelledby="discipline-title">
+            <h3 id="discipline-title">What is in place</h3>
+            <ul class="checklist">
+              <li><strong>The same five years for all three.</strong> All three agents are tested from 27 May 2021 to 27 May 2026. I also explored ideas on data up to September 2026, so I had already seen the months just after that window.</li>
+              <li><strong>Costs come out first.</strong> Every result here is after simulated slippage and exchange charges.</li>
+              <li><strong>Quiet days stay in.</strong> Days without a trade are part of the record, and they pull the Sharpe ratio down.</li>
+              <li><strong>Fresh start after the backtest.</strong> The record since September begins with new capital. None of the backtest profit carries over.</li>
+              <li><strong>Orders have to find a seller.</strong> In the newer record, an order arrives 50 ms late, works through up to 30 levels of the recorded book, and sometimes only fills partly.</li>
+              <li><strong>Failed tests are included.</strong> The <a href="#tests">eight tests</a> below are all shown, whichever way they went.</li>
+              <li><strong>The arithmetic is checked.</strong> The main figures are computed twice, once in JavaScript and once in Python, and the site’s tests fail if they disagree. Each published trade is rounded to the nearest ₹100, and totals are built from the rounded trades.</li>
+            </ul>
+          </section>
+          <section class="validation-col caveats" aria-labelledby="limits-title">
+            <h3 id="limits-title">What is still open</h3>
+            <ul class="checklist warn">
+              <li><strong>The same window was used repeatedly.</strong> I developed three agents one after another on that window, and the best of several tries always looks better than it is. So I hold the t-statistics to a bar of about 3 rather than the usual 2.</li>
+              <li><strong>Only one agent really ran live.</strong> Trident 1 has been trading on live data. Trident 2 and Kestrel 1 were run afterwards over the same recordings. That only counts as unseen data if I had stopped changing them before it existed, and I did not write those dates down. I read their replays as a consistency check.</li>
+              <li><strong>Some recordings were damaged.</strong> <span data-fill="restated"></span></li>
+              <li><strong>The fills are simulated.</strong> My simulator sees the orders on display. It cannot see hidden orders, my place in the queue, or how others would have reacted. Real fills could be worse.</li>
+              <li><strong>The newer record is short.</strong> <span data-fill="shortSample">A few months of sessions in one market regime.</span></li>
+              <li><strong>The two records did not take the same risk.</strong> <span data-fill="riskLimit">The forward record and the backtest did not run at the same level of risk.</span></li>
+              <li><strong>I have not compared this with the market.</strong> I cannot yet say how much of the result is the agents, and how much is just what the index and its volatility were doing.</li>
+            </ul>
+          </section>
+        </div>
+        <div id="principles"><details class="more-evidence"><summary><span><b>Ground rules.</b> Four things I have kept the same for every agent</span></summary><div>
+<ol class="principles">
+            <li><h3>Being right often is not the goal</h3><p>I do not tune for win rate. An agent can be wrong more than half the time and still do well, as long as its wins are bigger than its losses.</p><p class="principle-evidence" data-fill="asymmetry"></p></li>
+            <li><h3>Know the worst case before entering</h3><p>For the Trident agents, the most a position can lose is known when the order goes in.</p><p class="principle-evidence" data-fill="bounded"></p></li>
+            <li><h3>Pay for every trade</h3><p>Brokerage, taxes, exchange fees and slippage are worked out for each fill. Trading too much shows up quickly.</p><p class="principle-evidence" data-fill="costs"></p></li>
+            <li><h3>The same test for every agent</h3><p>A new agent gets the same years, the same fill rules and the same measurements as the old ones.</p><p class="principle-evidence" data-fill="sameTest"></p></li>
+          </ol>
+</div></details></div>
       </section>
-
       <!-- 03 -->
       <section class="notes-chapter" id="evolution" aria-labelledby="evolution-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">03</p><div><p class="kicker">Model evolution</p><h2 id="evolution-title">How the models changed, and what each change bought</h2><p class="notes-lede">Each model is described by the question it answered and the evidence it left. What changed inside a model stays private; what changed in its results is shown in full.</p></div></header>
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">03</p><div><p class="kicker">Models and results</p><h2 id="evolution-title">The three agents</h2><p class="notes-lede">I built these one after another. The raw returns look dramatic, mostly because the simulated accounts take a lot of risk, so I start by putting all three at the same risk. What changed inside each one is private.</p></div></header>
+        <figure class="chart-card notes-table-card" data-reveal>
+          <div class="chart-head"><h3>All three at the same risk</h3><span class="chart-unit">Five-year backtest · scaled to 10% volatility a year</span></div>
+          <div class="analysis-table-wrap" id="risk-table"></div>
+          <figcaption class="section-note">I multiplied each agent’s daily results by a constant so that all three swing by 10% of starting capital a year. The Sharpe ratio stays the same. This is a calculation, and the agents were never run this way. Contracts come in fixed lots, so a small account could not match it exactly.</figcaption>
+        </figure>
         <div class="evolution" id="evolution-cards" data-reveal>
           <article class="evolution-card" data-model="trident-1">
-            <p class="notes-tag">Trident family · First prototype</p><h3>Trident 1</h3>
-            <p>The first fully automated agent, and the only one that has run on live market data since 7 September 2026. It trades both NIFTY and Bank NIFTY, and its record is the baseline for every later model.</p>
+            <p class="notes-tag">Trident family · The first attempt</p><h3>Trident 1</h3>
+            <p>The first one I got running end to end. It has been trading on live data since 7 September 2026, on both NIFTY and Bank NIFTY, and everything later gets compared with it.</p>
             <dl class="evolution-facts"></dl>
-            <p class="evolution-lesson"><strong>What the record taught</strong> <span data-fill="lesson"></span></p>
+            <p class="evolution-lesson"><strong>Outcome</strong> <span data-fill="lesson"></span></p>
           </article>
           <article class="evolution-card" data-model="trident-2">
-            <p class="notes-tag">Trident family · Revision</p><h3>Trident 2</h3>
-            <p>A narrower, more selective revision that trades one underlying. The question for it was simple: does an improvement appear on the same five years, under the same costs?</p>
+            <p class="notes-tag">Trident family · The second attempt</p><h3>Trident 2</h3>
+            <p>Pickier than the first, and it only trades NIFTY. I wanted to know whether that would show up as an improvement over the same five years, with the same costs.</p>
             <dl class="evolution-facts"></dl>
-            <p class="evolution-lesson"><strong>Why it counts as a new model</strong> <span data-fill="lesson"></span></p>
+            <p class="evolution-lesson"><strong>Outcome</strong> <span data-fill="lesson"></span></p>
           </article>
           <article class="evolution-card" data-model="kestrel-1">
-            <p class="notes-tag">Kestrel family · First model</p><h3>Kestrel 1</h3>
-            <p>The first model of a second family, run on a larger ₹15 lakh account. It asks whether a different payoff profile adds something the Trident family does not already provide.</p>
+            <p class="notes-tag">Kestrel family · A different idea</p><h3>Kestrel 1</h3>
+            <p>The start of a second family, with a larger ₹15 lakh account. The question was whether a different payoff profile would add something the Trident agents did not already have.</p>
             <dl class="evolution-facts"></dl>
-            <p class="evolution-lesson"><strong>Honest caveat</strong> <span data-fill="lesson"></span></p>
+            <p class="evolution-lesson"><strong>Outcome</strong> <span data-fill="lesson"></span></p>
           </article>
         </div>
-        <figure class="chart-card notes-table-card" data-reveal>
+        <details class="more-evidence"><summary><span><b>The raw figures.</b> What each agent did at the risk it actually took</span></summary><div>
+<figure class="chart-card notes-table-card">
           <div class="chart-head"><h3>Side by side</h3><span class="chart-unit">Five-year backtest · forward record</span></div>
           <div class="analysis-table-wrap" id="evolution-table"></div>
           <figcaption class="section-note">Backtest: 27 May 2021 – 27 May 2026, daily closes after simulated charges. Position sizes in the backtests do not grow with the balance, so returns are shown against the original starting capital (₹5 lakh for Trident, ₹15 lakh for Kestrel), averaged over five May-to-May years, as if profits were withdrawn each year. Drawdown is shown on the same basis, and also as a share of the peak balance. CAGR on the growing balance is lower because the accumulated profit is never put to work. Average loss in the backtest is implied from total winning P&amp;L and net P&amp;L, so break-even trades count as losses.</figcaption>
         </figure>
+</div></details>
       </section>
-
       <!-- 04 -->
-      <section class="notes-chapter" id="validation" aria-labelledby="validation-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">04</p><div><p class="kicker">Validation</p><h2 id="validation-title">How I try not to fool myself</h2><p class="notes-lede">A backtest is easy to make beautiful. These are the rules that keep the published numbers honest, followed by the ways they could still mislead.</p></div></header>
-        <div class="validation-grid" data-reveal>
-          <section class="validation-col" aria-labelledby="discipline-title">
-            <h3 id="discipline-title">Discipline</h3>
-            <ul class="checklist">
-              <li><strong>One window, chosen once.</strong> 27 May 2021 to 27 May 2026, identical for all three models.</li>
-              <li><strong>Costs inside every number.</strong> Simulated slippage and all exchange charges are deducted before any result is reported.</li>
-              <li><strong>Every session counts.</strong> Daily closes include days without trades, so idle days dilute Sharpe as they should.</li>
-              <li><strong>Separate forward balances.</strong> Nothing from the backtest carries into the tick record; each starts from fresh capital.</li>
-              <li><strong>Realistic forward fills.</strong> In the tick records, orders walk up to 30 displayed levels of the recorded book after 50 ms, and can fill partially.</li>
-              <li><strong>Attempts to break it are published.</strong> Eight <a href="#tests">robustness tests</a> sit next to the results, including the ones that go badly.</li>
-              <li><strong>Checked exports.</strong> The exporters verify sessions, coverage and each daily close, and automated tests reconcile every period total. The headline statistics are computed twice, in JavaScript and in Python, and must agree.</li>
-            </ul>
-          </section>
-          <section class="validation-col caveats" aria-labelledby="limits-title">
-            <h3 id="limits-title">Known limitations</h3>
-            <ul class="checklist warn">
-              <li><strong>Selection on one window.</strong> Three models were developed in sequence against the same five years. The best of several backtests overstates its own edge, so I read t-statistics against a bar near 3 rather than the textbook 2.</li>
-              <li><strong>Replay is not live.</strong> Trident 1 has traded the forward period on live data. Trident 2 and Kestrel 1 replay the same recorded order books, which is only a true out-of-sample test to the extent each model was frozen before that data existed. The archive does not record freeze dates.</li>
-              <li><strong>Simulated fills.</strong> The fill model sees displayed depth but not hidden liquidity, queue position, or how other participants would react to these orders. Real fills could be worse.</li>
-              <li><strong>A short forward sample.</strong> <span data-fill="shortSample">A few months of sessions in one market regime.</span></li>
-              <li><strong>Unequal risk.</strong> <span data-fill="riskLimit">The forward record and the backtest did not run at the same level of risk.</span></li>
-              <li><strong>No market benchmark.</strong> Results are compared with cash and with each other. Nothing here separates skill from what the index or its volatility happened to do.</li>
-            </ul>
-          </section>
-        </div>
+      <section class="notes-chapter" id="tests" aria-labelledby="tests-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">04</p><div><p class="kicker">Tests · Luck</p><h2 id="tests-title">Was it just luck?</h2><p class="notes-lede">There are eight tests in all, grouped by the question they answer. The method is under each one.</p></div></header>
+        <article class="finding" id="test-1" data-reveal aria-labelledby="t1-title">
+          <div class="finding-copy"><p class="notes-tag">Test · Sampling error</p><h3 id="t1-title">If those five years happened again, would it still make money?</h3><span data-verdict="t1"></span><p data-fill="t1"></p>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>A stationary bootstrap (Politis and Romano, 1994) rebuilds each five-year history 2,000 times from blocks of consecutive sessions averaging ten days, which keeps short losing streaks intact. The 95% range is the middle 95% of the resulting average annual returns.</p><p><strong>What it cannot show:</strong> resampling only rearranges what happened between 2021 and 2026. A market unlike any in that window is outside the range by construction.</p></details>
+          </div>
+          <figure class="chart-card analysis-card finding-figure">
+            <div class="chart-head"><h3>Average annual return</h3><span class="chart-unit">Backtest · share of starting capital</span></div>
+            <div class="analysis-plot" id="t1-chart"></div>
+            <figcaption><span class="analysis-legend"><span><i class="swatch interval-key"></i>Published</span> <span><i class="swatch range-key"></i>95% range</span> <span><i class="swatch mid-key"></i>Median</span></span></figcaption>
+            <p id="t1-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t1-table"></div></details>
+          </figure>
+        </article>
+        <article class="finding" id="test-2" data-reveal aria-labelledby="t2-title">
+          <div class="finding-copy"><p class="notes-tag">Test · Selection</p><h3 id="t2-title">How many ideas could I have tried before luck explains it?</h3><span data-verdict="t2"></span><p data-fill="t2"></p>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The deflated Sharpe ratio (Bailey and López de Prado, 2014) compares a result with the best Sharpe ratio expected from <em>N</em> strategies that have no edge at all, and corrects for skewed, fat-tailed daily results. It uses daily P&amp;L on starting capital.</p><p><strong>Assumption that matters:</strong> attempts are treated as independent. Variants of one idea are correlated, so a hundred small variations count for fewer than a hundred attempts on this axis. The spread of Sharpe ratios across attempts is also taken from sampling error alone. If the variants tried differed more than that, luck would explain more, and the curve would fall faster.</p></details>
+          </div>
+          <figure class="chart-card analysis-card finding-figure">
+            <div class="chart-head"><h3>Confidence left after selection</h3><span class="chart-unit">Deflated Sharpe ratio · log scale</span></div>
+            <div class="analysis-plot" id="t2-chart"></div>
+            <figcaption><span class="analysis-legend"><span><i class="swatch line-key trident-1"></i>Trident 1</span> <span><i class="swatch line-key trident-2"></i>Trident 2</span> <span><i class="swatch line-key kestrel-1"></i>Kestrel 1</span></span><span>Horizontal axis: independent strategies tried</span></figcaption>
+            <p id="t2-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t2-table"></div></details>
+          </figure>
+        </article>
+        <details class="more-evidence"><summary><span><b>Further detail.</b> t-statistics, and how much longer the new record needs</span></summary><div>
+<article class="finding" id="f3" data-reveal aria-labelledby="f3-title">
+          <div class="finding-copy"><p class="notes-tag">Related</p><h3 id="f3-title">What the t-statistics say</h3><p data-fill="f3"></p><p class="section-note">t ≈ annualized Sharpe × √(sessions ÷ 252), which assumes independent sessions. The adjusted column uses Newey–West standard errors on daily rupee P&amp;L, which allow for serial correlation and changing volatility.</p></div>
+          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="significance-table"></div></div>
+        </article>
+</div></details>
       </section>
-
       <!-- 05 -->
-      <section class="notes-chapter" id="findings" aria-labelledby="findings-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">05</p><div><p class="kicker">Findings</p><h2 id="findings-title">What the record shows</h2><p class="notes-lede">Each figure below is recomputed from the published archive whenever it updates.</p></div></header>
-
-        <article class="finding" data-reveal aria-labelledby="f1-title">
-          <div class="finding-copy"><p class="notes-tag">Finding 1</p><h3 id="f1-title">The typical trade is small; the result comes from the right tail</h3><p data-fill="f1"></p>
+      <section class="notes-chapter" id="robust" aria-labelledby="robust-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">05</p><div><p class="kicker">Tests · Fragility</p><h2 id="robust-title">How easily does it fall apart?</h2><p class="notes-lede">Suppose it was more than luck. It could still hang on a few good days, or on a market that no longer exists.</p></div></header>
+        <article class="finding" id="test-4" data-reveal aria-labelledby="t4-title">
+          <div class="finding-copy"><p class="notes-tag">Test · Fragility</p><h3 id="t4-title">How few days does it all rest on?</h3><span data-verdict="t4"></span><p data-fill="t4"></p>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>Sessions are ranked by net P&amp;L and the best are deleted one at a time, with every loss kept. This is deliberately one-sided: deleting the worst sessions as well would flatter the result.</p><p><strong>How to read it:</strong> an agent with small losses and occasional large wins will always lean on a few sessions, so this alone does not mean something is broken.</p></details>
+          </div>
+          <figure class="chart-card analysis-card finding-figure">
+            <div class="chart-head"><h3>Profit left without the best sessions</h3><span class="chart-unit">Backtest · share of profit left</span></div>
+            <div class="analysis-plot" id="t4-chart"></div>
+            <figcaption><span class="analysis-legend"><span><i class="swatch line-key trident-1"></i>Trident 1</span> <span><i class="swatch line-key trident-2"></i>Trident 2</span> <span><i class="swatch line-key kestrel-1"></i>Kestrel 1</span></span><span>Horizontal axis: best sessions removed</span></figcaption>
+            <p id="t4-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t4-table"></div></details>
+          </figure>
+        </article>
+        <article class="finding" id="test-5" data-reveal aria-labelledby="t5-title">
+          <div class="finding-copy"><p class="notes-tag">Test · Stability</p><h3 id="t5-title">Is it wearing off?</h3><span data-verdict="t5"></span><p data-fill="t5"></p>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The backtest is split at its midpoint and mean daily P&amp;L is compared with a Welch t-test, which allows the two halves to differ in volatility. Position sizes do not grow with the balance, so later years are not inflated by compounding. The chart shows the Sharpe ratio of daily P&amp;L over each trailing year, so neighbouring points share most of their sessions. It measures P&amp;L against starting capital. The yearly Sharpe ratios on the performance page are lower because they use the grown balance and subtract a risk-free rate.</p><p><strong>What it cannot show:</strong> all five years were available while the models were being developed, so none of them is strictly out of sample.</p></details>
+          </div>
+          <figure class="chart-card analysis-card finding-figure">
+            <div class="chart-head"><h3>Sharpe over the previous year</h3><span class="chart-unit">Backtest · trailing 252 sessions</span></div>
+            <div class="analysis-plot" id="t5-chart"></div>
+            <figcaption><span class="analysis-legend"><span><i class="swatch line-key trident-1"></i>Trident 1</span> <span><i class="swatch line-key trident-2"></i>Trident 2</span> <span><i class="swatch line-key kestrel-1"></i>Kestrel 1</span></span></figcaption>
+            <p id="t5-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>Return in each May-to-May year</summary><div class="year-bars" id="t5-years"></div><p class="section-note year-note">Share of starting capital. Bars are scaled within each model, so compare years rather than models.</p></details>
+          </figure>
+        </article>
+        <details class="more-evidence"><summary><span><b>Further detail.</b> Payoff shape, similarity between models, and costs</span></summary><div>
+<article class="finding" data-reveal aria-labelledby="f1-title">
+          <div class="finding-copy"><p class="notes-tag">Related</p><h3 id="f1-title">Most trades hardly matter</h3><p data-fill="f1"></p>
             <div class="view-switch" id="dist-model" role="group" aria-label="Model for the payoff distribution"></div>
           </div>
           <figure class="chart-card analysis-card finding-figure">
@@ -199,52 +283,22 @@
             <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="dist-table"></div></details>
           </figure>
         </article>
-
-        <article class="finding" data-reveal aria-labelledby="f2-title">
-          <div class="finding-copy"><p class="notes-tag">Finding 2</p><h3 id="f2-title">A handful of sessions carry the forward result</h3><p data-fill="f2"></p><p class="section-note">This is the expected signature of a positively skewed payoff — and the reason a short forward sample should not be extrapolated.</p></div>
-          <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>Net P&amp;L with and without the best five sessions</h3><span class="chart-unit">Forward record · rupees</span></div>
-            <div class="analysis-plot" id="concentration-chart"></div>
-            <figcaption><span class="analysis-legend"><span><i class="swatch trim-all-key"></i>Every session</span> <span><i class="swatch trim-left-key"></i>Without the best five</span></span></figcaption>
-            <p id="concentration-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="concentration-table"></div></details>
-          </figure>
+<article class="finding" id="f5" data-reveal aria-labelledby="f5-title">
+          <div class="finding-copy"><p class="notes-tag">Related</p><h3 id="f5-title">Are they actually different?</h3><p data-fill="f5"></p></div>
+          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="correlation-table"></div><p class="section-note">Pearson correlation of daily net P&amp;L on shared sessions. </p><h4 class="table-title">Held together at equal risk</h4><div class="analysis-table-wrap" id="blend-table"></div><p class="section-note">Five-year Sharpe of daily P&amp;L on starting capital, without a risk-free rate, after scaling each model to the same volatility.</p></div>
         </article>
-
-        <article class="finding" id="f3" data-reveal aria-labelledby="f3-title">
-          <div class="finding-copy"><p class="notes-tag">Finding 3</p><h3 id="f3-title">Is it distinguishable from noise?</h3><p data-fill="f3"></p><p class="section-note">t ≈ annualized Sharpe × √(sessions ÷ 252), which assumes independent sessions. The adjusted column uses Newey–West standard errors on daily rupee P&amp;L, which allow for serial correlation and changing volatility.</p></div>
-          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="significance-table"></div></div>
-        </article>
-
-        <article class="finding" data-reveal aria-labelledby="f4-title">
-          <div class="finding-copy"><p class="notes-tag">Finding 4</p><h3 id="f4-title">Do forward trades behave like the backtest?</h3><p data-fill="f4"></p><p class="section-note">Agreement in trade-level behaviour matters more than agreement in return: it suggests the simulator and the model behave the same way on data the backtest never contained.</p></div>
-          <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>From backtest to forward record</h3><span class="chart-unit">Every scale starts at zero</span></div>
-            <div class="analysis-plot" id="consistency-chart"></div>
-            <figcaption><span class="analysis-legend" id="consistency-key"></span></figcaption>
-            <p id="consistency-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="consistency-table"></div><p class="section-note">Backtest → forward record.</p></details>
-          </figure>
-        </article>
-
-        <article class="finding" id="f5" data-reveal aria-labelledby="f5-title">
-          <div class="finding-copy"><p class="notes-tag">Finding 5</p><h3 id="f5-title">Are the models actually different?</h3><p data-fill="f5"></p></div>
-          <div class="chart-card analysis-card"><div class="analysis-table-wrap" id="correlation-table"></div><p class="section-note">Pearson correlation of daily net P&amp;L on shared sessions. Shared trades have the same contract and entry time, counted privately because those details are not published.</p><h4 class="table-title">Held together at equal risk</h4><div class="analysis-table-wrap" id="blend-table"></div><p class="section-note">Five-year Sharpe of daily P&amp;L on starting capital, without a risk-free rate, after scaling each model to the same volatility.</p></div>
-        </article>
-
-        <article class="finding" data-reveal aria-labelledby="f6-title">
-          <div class="finding-copy"><p class="notes-tag">Finding 6</p><h3 id="f6-title">Where the costs go</h3><p data-fill="f6"></p></div>
+<article class="finding" data-reveal aria-labelledby="f6-title">
+          <div class="finding-copy"><p class="notes-tag">Related</p><h3 id="f6-title">Where the costs go</h3><p data-fill="f6"></p></div>
           <div class="chart-card analysis-card"><div id="cost-bars" class="cost-bars"></div><p class="section-note">All three forward records combined; <span data-fill="itemised">the split uses trades with itemised charges</span>. Rates are listed on the <a href="execution.html">methodology page</a>.</p></div>
         </article>
+</div></details>
       </section>
-
       <!-- 06 -->
-      <section class="notes-chapter" id="tests" aria-labelledby="tests-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">06</p><div><p class="kicker">Robustness</p><h2 id="tests-title">Eight attempts to break the result</h2><p class="notes-lede">A good backtest is where the questions start. Each test below asks for one specific way the numbers could be misleading, states the answer first, and keeps the method one click away.</p></div></header>
-
+      <section class="notes-chapter" id="risk" aria-labelledby="risk-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">06</p><div><p class="kicker">Tests · Risk</p><h2 id="risk-title">How bad could it have been?</h2><p class="notes-lede">The backtest shows the days in the one order they happened. I wanted to see what the same days would look like in a different order.</p></div></header>
         <section class="night-panel deal" id="deal" aria-labelledby="deal-title" hidden>
           <header class="deal-head">
-            <div><p class="kicker">Watch it happen</p><h3 id="deal-title">The same five years, dealt again</h3><p>Cut the backtest into blocks of about ten sessions, shuffle, and deal a new five years from them. Some blocks come up twice and some never. Two thousand deals show how much of the recorded path was luck of the order. Tests 1 and 3 are built on them.</p></div>
+            <div><p class="kicker">Watch it happen</p><h3 id="deal-title">The same five years, shuffled</h3><p>I cut the backtest into blocks of about ten sessions and deal out a new five years from them. Some blocks come up twice and some never do. Two thousand of these show how much of the original path came from the order of events.</p></div>
             <div class="view-switch" id="deal-model" role="group" aria-label="Model to deal"></div>
           </header>
           <div class="deal-stage">
@@ -261,34 +315,9 @@
           </div>
           <p class="sr-only" id="deal-status" role="status"></p>
         </section>
-
-        <article class="finding" id="test-1" data-reveal aria-labelledby="t1-title">
-          <div class="finding-copy"><p class="notes-tag">Test 1 · Sampling error</p><h3 id="t1-title">If the same five years were dealt again, would the profit survive?</h3><span data-verdict="t1"></span><p data-fill="t1"></p>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>A stationary bootstrap (Politis and Romano, 1994) rebuilds each five-year history 2,000 times from blocks of consecutive sessions averaging ten days, which keeps short losing streaks intact. The 95% range is the middle 95% of the resulting average annual returns.</p><p><strong>What it cannot show:</strong> resampling only rearranges what happened between 2021 and 2026. A market unlike any in that window is outside the range by construction.</p></details>
-          </div>
-          <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>Average annual return</h3><span class="chart-unit">Backtest · share of starting capital</span></div>
-            <div class="analysis-plot" id="t1-chart"></div>
-            <figcaption><span class="analysis-legend"><span><i class="swatch interval-key"></i>Published</span> <span><i class="swatch range-key"></i>95% range</span> <span><i class="swatch mid-key"></i>Median</span></span></figcaption>
-            <p id="t1-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t1-table"></div></details>
-          </figure>
-        </article>
-        <article class="finding" id="test-2" data-reveal aria-labelledby="t2-title">
-          <div class="finding-copy"><p class="notes-tag">Test 2 · Selection</p><h3 id="t2-title">How many attempts would explain this away?</h3><span data-verdict="t2"></span><p data-fill="t2"></p>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The deflated Sharpe ratio (Bailey and López de Prado, 2014) compares a result with the best Sharpe ratio expected from <em>N</em> strategies that have no edge at all, and corrects for skewed, fat-tailed daily results. It uses daily P&amp;L on starting capital.</p><p><strong>Assumption that matters:</strong> attempts are treated as independent. Variants of one idea are correlated, so a hundred small variations count for fewer than a hundred attempts on this axis.</p></details>
-          </div>
-          <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>Confidence left after selection</h3><span class="chart-unit">Deflated Sharpe ratio · log scale</span></div>
-            <div class="analysis-plot" id="t2-chart"></div>
-            <figcaption><span class="analysis-legend"><span><i class="swatch line-key trident-1"></i>Trident 1</span> <span><i class="swatch line-key trident-2"></i>Trident 2</span> <span><i class="swatch line-key kestrel-1"></i>Kestrel 1</span></span><span>Horizontal axis: independent strategies tried</span></figcaption>
-            <p id="t2-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t2-table"></div></details>
-          </figure>
-        </article>
         <article class="finding" id="test-3" data-reveal aria-labelledby="t3-title">
-          <div class="finding-copy"><p class="notes-tag">Test 3 · Path luck</p><h3 id="t3-title">Was the recorded drawdown a fair sample of the risk?</h3><span data-verdict="t3"></span><p data-fill="t3"></p>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The same resampled histories as Test 1, measured by their deepest fall from a closing peak. A single backtest shows one ordering of wins and losses. Drawdown depends heavily on that ordering, while total return does not.</p><p><strong>What it cannot show:</strong> closes are daily, so losses that reversed within a session are not counted.</p></details>
+          <div class="finding-copy"><p class="notes-tag">Test · Path luck</p><h3 id="t3-title">Did I get off lightly on drawdown?</h3><span data-verdict="t3"></span><p data-fill="t3"></p>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The same resampled histories as in the <a href="#test-1">sampling-error test</a>, measured by their deepest fall from a closing peak. A single backtest shows one ordering of wins and losses. Drawdown depends heavily on that ordering, while total return does not.</p><p><strong>What it cannot show:</strong> closes are daily, so losses that reversed within a session are not counted.</p></details>
           </div>
           <figure class="chart-card analysis-card finding-figure">
             <div class="chart-head"><h3>Maximum drawdown</h3><span class="chart-unit">Backtest · share of starting capital</span></div>
@@ -298,35 +327,28 @@
             <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t3-table"></div></details>
           </figure>
         </article>
-        <article class="finding" id="test-4" data-reveal aria-labelledby="t4-title">
-          <div class="finding-copy"><p class="notes-tag">Test 4 · Fragility</p><h3 id="t4-title">How few sessions does the whole result depend on?</h3><span data-verdict="t4"></span><p data-fill="t4"></p>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>Sessions are ranked by net P&amp;L and the best are deleted one at a time, with every loss kept. This is deliberately one-sided: deleting the worst sessions as well would flatter the result.</p><p><strong>How to read it:</strong> dependence on a few sessions is expected when losses are small and wins are occasionally large. It is a cost of that payoff, not proof of an error.</p></details>
+        <details class="more-evidence"><summary><span><b>Further detail.</b> How long a losing stretch can last</span></summary><div>
+<article class="finding" id="test-8" data-reveal aria-labelledby="t8-title">
+          <div class="finding-copy"><p class="notes-tag">Test · Waiting time</p><h3 id="t8-title">How long can a bad stretch last?</h3><span data-verdict="t8"></span><p data-fill="t8"></p>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>Each stretch runs from a closing peak to the first close at or above it. Sessions are counted, not calendar days, so 250 sessions are roughly a year.</p><p><strong>Why it matters:</strong> a year below a peak is hard to sit through with real money, and stopping near the bottom takes the loss without the recovery.</p></details>
           </div>
           <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>Profit left without the best sessions</h3><span class="chart-unit">Backtest · share of profit left</span></div>
-            <div class="analysis-plot" id="t4-chart"></div>
-            <figcaption><span class="analysis-legend"><span><i class="swatch line-key trident-1"></i>Trident 1</span> <span><i class="swatch line-key trident-2"></i>Trident 2</span> <span><i class="swatch line-key kestrel-1"></i>Kestrel 1</span></span><span>Horizontal axis: best sessions removed</span></figcaption>
-            <p id="t4-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t4-table"></div></details>
+            <div class="chart-head"><h3>Distance below the previous peak</h3><span class="chart-unit">Backtest · share of starting capital</span></div>
+            <div class="analysis-plot" id="t8-chart"></div>
+            <p id="t8-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t8-table"></div></details>
           </figure>
         </article>
-        <article class="finding" id="test-5" data-reveal aria-labelledby="t5-title">
-          <div class="finding-copy"><p class="notes-tag">Test 5 · Stability</p><h3 id="t5-title">Is the edge fading?</h3><span data-verdict="t5"></span><p data-fill="t5"></p>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The backtest is split at its midpoint and mean daily P&amp;L is compared with a Welch t-test, which allows the two halves to differ in volatility. Position sizes do not grow with the balance, so later years are not inflated by compounding. The chart shows the Sharpe ratio of daily P&amp;L over each trailing year, so neighbouring points share most of their sessions. It measures P&amp;L against starting capital. The yearly Sharpe ratios on the performance page are lower because they use the grown balance and subtract a risk-free rate.</p><p><strong>What it cannot show:</strong> all five years were available while the models were being developed, so none of them is strictly out of sample.</p></details>
-          </div>
-          <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>Sharpe over the previous year</h3><span class="chart-unit">Backtest · trailing 252 sessions</span></div>
-            <div class="analysis-plot" id="t5-chart"></div>
-            <figcaption><span class="analysis-legend"><span><i class="swatch line-key trident-1"></i>Trident 1</span> <span><i class="swatch line-key trident-2"></i>Trident 2</span> <span><i class="swatch line-key kestrel-1"></i>Kestrel 1</span></span></figcaption>
-            <p id="t5-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>Return in each May-to-May year</summary><div class="year-bars" id="t5-years"></div><p class="section-note year-note">Share of starting capital. Bars are scaled within each model, so compare years rather than models.</p></details>
-          </figure>
-        </article>
+</div></details>
+      </section>
+      <!-- 07 -->
+      <section class="notes-chapter" id="findings" aria-labelledby="findings-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">07</p><div><p class="kicker">Tests · New data</p><h2 id="findings-title">What happened after the backtest?</h2><p class="notes-lede">This is the evidence that matters most, and there is little of it so far. Only Trident 1 ran live. The other two were replayed over the same sessions.</p></div></header>
         <article class="finding" id="test-6" data-reveal aria-labelledby="t6-title">
-          <div class="finding-copy"><p class="notes-tag">Test 6 · Plausibility</p><h3 id="t6-title">Is the forward record in line with the backtest?</h3><span data-verdict="t6"></span><p data-fill="t6"></p>
+          <div class="finding-copy"><p class="notes-tag">Test · Plausibility</p><h3 id="t6-title">Does the newer record look like the backtest?</h3><span data-verdict="t6"></span><p data-fill="t6"></p>
             <div class="view-switch" id="cone-model" role="group" aria-label="Model for the forward range"></div>
             <div class="view-switch" id="cone-basis" role="group" aria-label="Basis for the forward record"><button type="button" value="recorded" aria-pressed="true">As recorded</button><button type="button" value="matched" aria-pressed="false">At backtest risk</button></div>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The shaded range comes from 2,000 paths of <span data-fill="windowLength">all</span> sessions, drawn from that model’s own backtest in blocks averaging ten days. Separately, the forward return is ranked against every run of the same length in the backtest: <span data-fill="windowCount">more than a thousand</span> overlapping windows. A result near the middle supports the backtest. A result at either extreme raises a question about it.</p><p><strong>At backtest risk</strong> divides the forward record by its volatility relative to the backtest, which is measured in Test 7.</p><p><strong>What it cannot show:</strong> neighbouring windows share most of their sessions, so the effective sample is far smaller than the count.</p></details>
+            <details class="analysis-details method-details"><summary>How this was tested</summary><p>The shaded range comes from 2,000 paths of <span data-fill="windowLength">all</span> sessions, drawn from that model’s own backtest in blocks averaging ten days. Separately, the forward return is ranked against every run of the same length in the backtest: <span data-fill="windowCount">more than a thousand</span> overlapping windows. If the result lands near the middle, the backtest looks believable. At either extreme, something needs explaining.</p><p><strong>At backtest risk</strong> divides the forward record by its volatility relative to the backtest, which the <a href="#test-7">equal-risk test</a> measures.</p><p><strong>What it cannot show:</strong> neighbouring windows share most of their sessions, so the effective sample is far smaller than the count.</p></details>
           </div>
           <figure class="chart-card analysis-card finding-figure">
             <div class="chart-head"><h3>Forward record and the backtest’s range</h3><span class="chart-unit">Share of starting capital</span></div>
@@ -337,7 +359,7 @@
           </figure>
         </article>
         <article class="finding" id="test-7" data-reveal aria-labelledby="t7-title">
-          <div class="finding-copy"><p class="notes-tag">Test 7 · Unequal risk</p><h3 id="t7-title">Was the forward record run at the same risk?</h3><span data-verdict="t7"></span><p data-fill="t7"></p><p data-fill="t7b"></p>
+          <div class="finding-copy"><p class="notes-tag">Test · Unequal risk</p><h3 id="t7-title">Was it even taking the same risk?</h3><span data-verdict="t7"></span><p data-fill="t7"></p><p data-fill="t7b"></p>
             <details class="analysis-details method-details"><summary>How this was tested</summary><p>The standard deviation of daily net P&amp;L in the forward record is compared with the same figure for every backtest run of equal length. The Sharpe ratio is then ranked the same way, because it does not change when a position is made larger or smaller. It uses daily P&amp;L on starting capital with no risk-free rate, so it differs slightly from the Sharpe on the performance page.</p><p><strong>What it cannot show:</strong> the reason. More frequent trading, a second index and a more volatile market would all look the same in daily results.</p></details>
           </div>
           <figure class="chart-card analysis-card finding-figure">
@@ -348,22 +370,47 @@
             <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t7-table"></div></details>
           </figure>
         </article>
-        <article class="finding" id="test-8" data-reveal aria-labelledby="t8-title">
-          <div class="finding-copy"><p class="notes-tag">Test 8 · Waiting time</p><h3 id="t8-title">How long can a losing stretch last?</h3><span data-verdict="t8"></span><p data-fill="t8"></p>
-            <details class="analysis-details method-details"><summary>How this was tested</summary><p>Each stretch runs from a closing peak to the first close at or above it. Sessions are counted, not calendar days, so 250 sessions are roughly a year.</p><p><strong>Why it matters:</strong> depth is what an account can survive. Length is what a person can. A strategy abandoned near the bottom earns the loss and none of the recovery.</p></details>
-          </div>
+        <details class="more-evidence"><summary><span><b>Further detail.</b> Trade behaviour, and the days that carried the result</span></summary><div>
+<article class="finding" data-reveal aria-labelledby="f4-title">
+          <div class="finding-copy"><p class="notes-tag">Related</p><h3 id="f4-title">Do the agents still trade the same way?</h3><p data-fill="f4"></p><p class="section-note">This is worth checking before returns. If the trades had changed character, the simulator would be the first suspect.</p></div>
           <figure class="chart-card analysis-card finding-figure">
-            <div class="chart-head"><h3>Distance below the previous peak</h3><span class="chart-unit">Backtest · share of starting capital</span></div>
-            <div class="analysis-plot" id="t8-chart"></div>
-            <p id="t8-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
-            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="t8-table"></div></details>
+            <div class="chart-head"><h3>From backtest to forward record</h3><span class="chart-unit">Every scale starts at zero</span></div>
+            <div class="analysis-plot" id="consistency-chart"></div>
+            <figcaption><span class="analysis-legend" id="consistency-key"></span></figcaption>
+            <p id="consistency-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="consistency-table"></div><p class="section-note">Backtest → forward record.</p></details>
           </figure>
         </article>
+<article class="finding" data-reveal aria-labelledby="f2-title">
+          <div class="finding-copy"><p class="notes-tag">Related</p><h3 id="f2-title">Five good days carried the newer record</h3><p data-fill="f2"></p><p class="section-note">You would expect this from an agent that takes small losses and occasional large wins. It also means a few months tell me very little.</p></div>
+          <figure class="chart-card analysis-card finding-figure">
+            <div class="chart-head"><h3>Net P&amp;L with and without the best five sessions</h3><span class="chart-unit">Forward record · rupees</span></div>
+            <div class="analysis-plot" id="concentration-chart"></div>
+            <figcaption><span class="analysis-legend"><span><i class="swatch trim-all-key"></i>Every session</span> <span><i class="swatch trim-left-key"></i>Without the best five</span></span></figcaption>
+            <p id="concentration-reading" class="chart-reading" aria-live="polite">Hover or focus the chart to read its values.</p>
+            <details class="analysis-details"><summary>View as a table</summary><div class="analysis-table-wrap" id="concentration-table"></div></details>
+          </figure>
+        </article>
+</div></details>
       </section>
 
-      <!-- 07 -->
+      <!-- wrong turns -->
+      <section class="notes-chapter" id="wrong-turns" aria-labelledby="wrong-turns-title">
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">08</p><div><p class="kicker">Along the way</p><h2 id="wrong-turns-title">What did not work</h2><p class="notes-lede">Some results did not survive a second look, and one is still unexplained.</p></div></header>
+        <ol class="wrong-turns" data-reveal>
+          <li><h3>The first agent</h3><p data-fill="w1"></p></li>
+          <li><h3>A second, independent idea</h3><p data-fill="w2"></p></li>
+          <li><h3>Combining the agents</h3><p data-fill="w3"></p></li>
+          <li><h3>Trident 1’s return since September</h3><p data-fill="w4"></p></li>
+          <li><h3>The drawdown estimate</h3><p data-fill="w5"></p></li>
+          <li><h3>More trades than expected</h3><p data-fill="w6"></p></li>
+        </ol>
+        <p class="section-note">Other ideas were dropped earlier. They are not listed, because they would hint at how the current agents work.</p>
+      </section>
+
+      <!-- 09 -->
       <section class="notes-chapter" id="lab" aria-labelledby="lab-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">07</p><div><p class="kicker">Stress lab</p><h2 id="lab-title">Now try to break it yourself</h2><p class="notes-lede">Make the assumptions harsher and see what is left of the five-year backtest. Everything is recalculated in your browser from the published daily results.</p></div></header>
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">09</p><div><p class="kicker">Stress lab</p><h2 id="lab-title">Change the assumptions</h2><p class="notes-lede">This shows how much can be taken away before the profit disappears. Pick an agent and make the assumptions harsher. It recalculates in your browser from the published daily results.</p></div></header>
         <div class="lab" id="lab-panel" hidden>
           <form class="lab-controls" id="lab-form">
             <div class="view-switch" id="lab-model" role="group" aria-label="Model to stress"></div>
@@ -383,20 +430,31 @@
           </figure>
         </div>
         <p class="section-note lab-note">Charges are published as one total per model, so extra cost and lost edge are spread evenly over the sessions that traded. A missed session earns and costs nothing. Sharpe here is daily P&amp;L on starting capital without a risk-free rate, so it differs slightly from the performance report.</p>
-        <aside class="data-out" data-reveal><div><h3>Take the data with you</h3><p>One row per session: each model’s five-year closing balance, then its forward record. It is enough to recompute every robustness figure on this page.</p></div><div class="notes-cta-actions"><button type="button" class="button secondary" id="download-csv">Download daily closes (CSV)</button><button type="button" class="button secondary" id="save-pdf">Print or save as PDF</button></div></aside>
+        <aside class="data-out" data-reveal><div><h3>Check my numbers</h3><p>Every daily balance for each agent, first the five-year backtest and then the record since September. You can redo all eight tests from it.</p></div><div class="notes-cta-actions"><button type="button" class="button secondary" id="download-csv">Download daily closes (CSV)</button><button type="button" class="button secondary" id="save-pdf">Print or save as PDF</button></div></aside>
       </section>
 
-      <!-- 08 -->
+      <!-- 09 -->
       <section class="notes-chapter" id="next" aria-labelledby="next-title">
-        <header class="notes-chapter-head" data-reveal><p class="notes-index">08</p><div><p class="kicker">Open questions</p><h2 id="next-title">What I want to find out next</h2></div></header>
+        <header class="notes-chapter-head" data-reveal><p class="notes-index">10</p><div><p class="kicker">Open questions</p><h2 id="next-title">What comes next</h2></div></header>
         <div class="methods-grid notes-questions" data-reveal>
-          <article class="model-card"><h3>Capacity</h3><p>How much capital can each model take before its own orders move the book? The fill model already walks displayed depth, so slippage can be measured as size grows.</p></article>
-          <article class="model-card"><h3>Knowing when to step aside</h3><p>Can a model recognise that the regime it was built for has changed, and reduce exposure before the drawdown says so? This is the online-learning question from my channel-estimation work.</p></article>
-          <article class="model-card"><h3>The simulation gap</h3><p>How far are simulated fills from real ones? A small live allocation would measure the difference directly, rather than arguing about it.</p></article>
-          <article class="model-card"><h3>Generalisation across underlyings</h3><p>Trident 1 traded Bank NIFTY; later models trade NIFTY only. Does a model family transfer across indices, or does each market need its own?</p></article>
+          <article class="model-card"><h3>How big can it get?</h3><p>At some size, an agent’s own orders start moving the price. Where that happens is not known yet. The simulator already works through the visible book, so larger orders can be tested.</p></article>
+          <article class="model-card"><h3>Knowing when to stop</h3><p>Could an agent notice that the market has changed and pull back before the losses make it obvious? This is close to the online-learning problem in channel estimation.</p></article>
+          <article class="model-card"><h3>Simulated against real</h3><p>Real fills could be worse than simulated ones. A few small real orders would show by how much.</p></article>
+          <article class="model-card"><h3>Moving to another market</h3><p>Trident 1 trades NIFTY and Bank NIFTY, and the later agents only trade NIFTY. I would like to know whether an agent carries over to a new index or has to be rebuilt for it.</p></article>
         </div>
+        <section class="notes-appendix" id="appendix" aria-labelledby="appendix-title">
+        <h2 id="appendix-title">Technical appendix</h2>
+        <details class="more-evidence"><summary><span><b>Shape of daily results.</b> Skew, tails and serial correlation</span></summary><div><div class="analysis-table-wrap" id="shape-table"></div><p class="section-note">Five-year backtest, daily net P&amp;L. Kurtosis is 3 for a normal distribution. The worst 5% is the average of the worst one day in twenty, as a share of starting capital.</p></div></details>
+        <details class="more-evidence"><summary><span><b>Sensitivity to block length.</b> Do the resampling results depend on a setting?</span></summary><div><div class="analysis-table-wrap" id="block-table"></div><p class="section-note">The bootstrap cuts history into blocks averaging ten sessions. Short blocks break up losing streaks and recoveries; long blocks preserve them but leave fewer distinct histories. The return ranges barely move. The drawdown comparison for Trident 2 moves a lot, so it is given as a range.</p></div></details>
+        <details class="more-evidence"><summary><span><b>References.</b> The methods used here</span></summary><div><ul class="references">
+          <li>Politis, D. N. and Romano, J. P. (1994). <a href="https://doi.org/10.1080/01621459.1994.10476870" target="_blank" rel="noopener noreferrer">The stationary bootstrap</a>. <i>Journal of the American Statistical Association</i>, 89(428), 1303–1313.</li>
+          <li>Bailey, D. H. and López de Prado, M. (2014). <a href="https://doi.org/10.3905/jpm.2014.40.5.094" target="_blank" rel="noopener noreferrer">The deflated Sharpe ratio: correcting for selection bias, backtest overfitting, and non-normality</a>. <i>Journal of Portfolio Management</i>, 40(5), 94–107.</li>
+          <li>Harvey, C. R., Liu, Y. and Zhu, H. (2016). <a href="https://doi.org/10.1093/rfs/hhv059" target="_blank" rel="noopener noreferrer">… and the cross-section of expected returns</a>. <i>Review of Financial Studies</i>, 29(1), 5–68.</li>
+          <li>Newey, W. K. and West, K. D. (1987). <a href="https://doi.org/10.2307/1913610" target="_blank" rel="noopener noreferrer">A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix</a>. <i>Econometrica</i>, 55(3), 703–708.</li>
+        </ul></div></details>
+      </section>
         <aside class="notes-cta" data-reveal>
-          <div><p class="kicker">Discuss the research</p><h3>Interested in how any of this was tested?</h3><p>I am happy to walk through the evaluation pipeline, the cost model or the statistics in more depth.</p></div>
+          <div><p class="kicker">Get in touch</p><h3>Questions or corrections</h3><p>Both are welcome, on the simulator, the costs or the statistics.</p></div>
           <div class="notes-cta-actions"><a class="button primary" href="https://www.linkedin.com/in/ansuksinharoy" target="_blank" rel="noopener noreferrer">Message me on LinkedIn <span aria-hidden="true">↗</span></a><a class="button" href="performance.html">See full performance</a></div>
         </aside>
         <p class="research-notice">Independent research · Simulated fills · Not investment advice. Past and simulated performance do not predict future results.</p>

@@ -238,3 +238,42 @@ html:has(.notes-contents) { scroll-padding-top: calc(var(--header-height, 68px) 
   .data-out { padding: 18px 16px; }
   .data-out .button { width: 100%; }
 }
+
+/* Abstract, framing and collapsed evidence */
+.abstract { margin-top: 22px; padding: clamp(20px, 2.6vw, 34px); border-left: 3px solid var(--bronze); background: var(--surface); }
+.abstract h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.025em; }
+.abstract p { margin: 8px 0 0; max-width: 78ch; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.65; color: #2d4257; }
+.minute .flip { grid-column: 2; font-size: 13.5px; color: var(--muted); }
+.flip b { font-weight: 640; color: var(--ink); }
+.ml-frame { margin-top: 22px; padding: clamp(20px, 2.6vw, 32px); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ivory); }
+.ml-frame h3 { margin: 0 0 16px; font-size: 1.35rem; letter-spacing: -.025em; }
+.ml-frame dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; margin: 0; }
+.ml-frame dt, .glossary dt { font-size: 15px; font-weight: 650; color: var(--ink); }
+.ml-frame dd, .glossary dd { margin: 4px 0 0; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.more-evidence { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.more-evidence > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; font-size: 15px; line-height: 1.45; color: var(--muted); cursor: pointer; list-style: none; }
+.more-evidence > summary::-webkit-details-marker { display: none; }
+.more-evidence > summary::after { content: '+'; flex: none; font-size: 22px; line-height: 1; color: var(--ink); }
+.more-evidence[open] > summary::after { content: '−'; }
+.more-evidence > summary:hover { color: var(--ink); }
+.more-evidence > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-card); }
+.more-evidence > summary b { color: var(--ink); font-weight: 650; }
+.more-evidence > div { padding: 6px 20px 22px; }
+.more-evidence .finding:first-of-type { padding-top: 14px; }
+.glossary dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; margin: 8px 0 0; }
+.evolution { margin-top: 16px; }
+.notes-chapter > .night-panel { margin-bottom: 28px; }
+.notes-appendix { margin-top: 44px; }
+.notes-appendix > h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.03em; }
+.references { margin: 6px 0 0; padding-left: 18px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.references li { margin-top: 8px; }
+@media (max-width: 1100px) { .minute li > .flip { grid-row: 3; grid-column: 1 / -1; } .minute .text-link { grid-row: 4; } }
+@media (max-width: 900px) { .ml-frame dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ml-frame dl, .glossary dl { grid-template-columns: 1fr; } .minute li > .flip, .minute .text-link { grid-row: auto; grid-column: 1; } }
+
+/* Wrong turns: plain notebook entries, set apart from the cards used for results. */
+.wrong-turns { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 44px; margin: 0 0 24px; padding: 0; }
+.wrong-turns li { padding-top: 16px; border-top: 1px solid var(--line); }
+.wrong-turns h3 { margin: 0; font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.25; letter-spacing: -.025em; }
+.wrong-turns p { margin: 8px 0 0; font-size: 15.5px; line-height: 1.65; color: #2d4257; }
+@media (max-width: 760px) { .wrong-turns { grid-template-columns: 1fr; } }

@@ -1,6 +1,6 @@
 """Build the public trade ledger from completed Ceryn tick runs.
 
-Only the date, market and net result of each trade are published. Contracts, sizes, times,
+Only the date, market and net result (to the nearest Rs 100) of each trade are published. Contracts, sizes, times,
 prices and per-trade charges are used for verification here and never written to the site.
 """
 import argparse
@@ -60,20 +60,22 @@ def cents(value):
     return round(value * 100)
 
 
+def hundred(value):
+    """Nearest Rs 100. An exact result could be matched against public option prices."""
+    return round(value / 100) * 100
+
+
 def redact(profiles):
     """Reduce verified profiles to what the public site may show.
 
     A trade's gross P&L and charges together give away its entry and exit value, so both are
-    published only as model totals. Charges are rounded to Rs 100 so that comparing two
-    successive snapshots does not reveal the charges on a single trade.
+    published only as model totals. Net results, intraday marks and charges are rounded to
+    Rs 100, and totals are built from the rounded trades so that everything still adds up.
     """
-    def key(t):
-        return t["entry"], t["underlying"], t["strike"], t["optionType"]
-
     public = []
     for p in profiles:
         trades = sorted(p["trades"], key=lambda t: (t["exit"], t["entry"]))
-        nets = [cents(t["gross"]) - cents(t["charges"]) for t in trades]
+        nets = [hundred((cents(t["gross"]) - cents(t["charges"])) / 100) for t in trades]
         charges = round(sum(cents(t["charges"]) for t in trades) / 10000) * 100
         itemised = [t["chargeBreakdown"] for t in trades if t.get("chargeBreakdown")]
         whole = sum(sum(row.values()) for row in itemised)
@@ -82,19 +84,16 @@ def redact(profiles):
         for t, net in zip(trades, nets, strict=True):
             per_day[t["day"]] += 1
             rows.append(dict(id=f"{t['day']}-{per_day[t['day']]}", day=t["day"],
-                             underlying=t["underlying"], net=net / 100))
-        public.append({**{k: v for k, v in p.items() if k != "trades"},
-                       "totals": dict(gross=round(sum(nets) / 100 + charges, 2), charges=charges,
+                             underlying=t["underlying"], net=net))
+        sessions = [{**s, "marks": {k: hundred(v) for k, v in s["marks"].items()}} if "marks" in s else s
+                    for s in p["sessions"]]
+        public.append({**{k: v for k, v in p.items() if k not in ("trades", "sessions")}, "sessions": sessions,
+                       "totals": dict(gross=sum(nets) + charges, charges=charges,
                                       itemised=len(itemised),
                                       chargeMix={k: round(sum(r[k] for r in itemised) / whole, 3)
                                                  for k in FEE_KEYS} if whole else {}),
                        "trades": rows})
-    shared = []
-    for i, a in enumerate(profiles):
-        for b in profiles[i + 1:]:
-            shared.append(dict(a=a["id"], b=b["id"],
-                               count=len({key(t) for t in a["trades"]} & {key(t) for t in b["trades"]})))
-    return dict(version=3, startingCapital=500000, profiles=public, sharedTrades=shared)
+    return dict(version=3, startingCapital=500000, profiles=public)
 
 
 def track_marks(folder, day, opening):
@@ -177,11 +176,6 @@ def main():
                 profile(args.kestrel1, "Kestrel 1", 1500000)]
     for old in read(TARGET)["profiles"]:
         current = next(p for p in profiles if p["id"] == old["id"])
-        old_marks = {s["day"]: s["marks"] for s in old["sessions"] if "marks" in s}
-        for session in current["sessions"]:
-            old_mark = old_marks.get(session["day"])
-            if old_mark and all(abs(old_mark[k] - session["marks"][k]) < .011 for k in old_mark):
-                session["marks"] = old_mark  # Retain previously published half-paise rounding.
         days = {s["day"] for s in current["sessions"]}
         if any(s["day"] not in days for s in old["sessions"]):
             raise ValueError("Refusing to drop published sessions")

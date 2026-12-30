@@ -1,7 +1,7 @@
 // Research-note statistics derived from the published archives only.
 // Inputs: agents after calculatePerformance() and withResearch(). No strategy logic lives here.
 import {periodStats, fixedCapitalYears, drawdowns, underwater} from './research.mjs';
-import {dailyPnl, neweyWest, robustness, blendSharpe} from './robustness.mjs';
+import {dailyPnl, neweyWest, robustness, blendSharpe, equalRisk, shape} from './robustness.mjs';
 
 const sum = xs => xs.reduce((a, b) => a + b, 0);
 const mean = xs => xs.length ? sum(xs) / xs.length : null;
@@ -69,6 +69,8 @@ function backtestNotes(backtest) {
     years: yearly.years.map(({label, ret}) => ({label, ret})),
     tstat: s.sharpe === null ? null : s.sharpe * Math.sqrt((sessions - 1) / 252),
     robustT: neweyWest(dailyPnl(backtest)),
+    equalRisk: equalRisk(dailyPnl(backtest), {capital: backtest.start, years: yearly.years.map(y => y.ret)}),
+    shape: shape(dailyPnl(backtest), backtest.start),
     trades: backtest.trades, tradesPerSession: backtest.trades / sessions,
     winRate: backtest.trades ? backtest.wins / backtest.trades : null,
     payoff: avgWin && avgLoss ? avgWin / avgLoss : null,
@@ -142,6 +144,7 @@ export function researchNotes(agents, {tests = true} = {}) {
     key: agent.key, name: agent.name, family: agent.family,
     capital: agent.startingCapital ?? agent.backtest?.start,
     backtest: backtestNotes(agent.backtest),
+    replay: Boolean(agent.tickReplay),
     forward: agent.hasResults ? forwardNotes(agent) : null,
     tests: tests ? modelTests(agent) : null
   }));
@@ -155,8 +158,7 @@ export function researchNotes(agents, {tests = true} = {}) {
     pairs.push({
       a: a.key, b: b.key, aName: a.name, bName: b.name, days: days.length,
       rho: correlation(days.map(d => da.get(d)), days.map(d => db.get(d))),
-      backtestRho: a.backtest && b.backtest ? correlation(...alignedPnl(a.backtest, b.backtest)) : null,
-      shared: a.shared[b.key] ?? 0, aTrades: a.trades.length, bTrades: b.trades.length
+      backtestRho: a.backtest && b.backtest ? correlation(...alignedPnl(a.backtest, b.backtest)) : null
     });
   }
   // Would holding the models together help? Each is scaled to the same volatility first.

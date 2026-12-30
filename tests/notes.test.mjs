@@ -102,6 +102,24 @@ test('blends cover the same sessions and keep single models at their own Sharpe 
     .map(v => v.toFixed(2)), ['1.59', '1.73', '1.75', '1.51']);
 });
 
+test('equal-risk figures change size but not quality', () => {
+  for (const m of notes.models) {
+    const r = m.backtest.equalRisk;
+    // A published year averages 246.6 sessions, while the Sharpe ratio assumes 252.
+    assert.ok(Math.abs(r.annual / .1 - r.sharpe * m.backtest.sessions / 5 / 252) < 1e-9, m.key);
+    assert.ok(Math.abs(r.drawdown / r.annual - m.backtest.drawdownCapital / m.backtest.averageAnnual) < 1e-9, m.key);
+  }
+  assert.deepEqual(notes.models.map(m => (100 * m.backtest.equalRisk.drawdown).toFixed(1)), ['-19.4', '-6.0', '-8.6']);
+});
+
+test('the drawdown claim is checked at several block lengths', () => {
+  for (const m of notes.models) {
+    const {blocks, drawdown} = m.tests;
+    assert.deepEqual(blocks.map(b => b.block), [5, 10, 20, 60]);
+    assert.equal(blocks[1].deeperShare, drawdown.deeperShare);
+  }
+});
+
 test('the slow tests can be left for later without changing the rest of the notes', () => {
   const quick = researchNotes(agents, {tests: false});
   assert.ok(quick.models.every(m => m.tests === null));

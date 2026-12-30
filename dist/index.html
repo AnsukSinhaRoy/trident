@@ -8,13 +8,13 @@
   <meta name="theme-color" content="#081725">
   <title>Ceryn · Automated options trading agent</title>
 
-  <link rel="canonical" href="./">
+  <link rel="canonical" href="https://trident-fawn.vercel.app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ceryn">
   <meta property="og:title" content="Ceryn · Automated options trading research">
   <meta property="og:description" content="Five-year backtests, a forward record on recorded ticks, and eight attempts to break the results. Paper trading only.">
-  <meta property="og:url" content="./">
-  <meta property="og:image" content="social-card.png">
+  <meta property="og:url" content="https://trident-fawn.vercel.app/">
+  <meta property="og:image" content="https://trident-fawn.vercel.app/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ceryn: automated options trading research">
@@ -87,7 +87,7 @@
     <section class="proof" aria-label="At a glance">
       <dl class="wrap proof-strip">
         <div><dt>5 years</dt><dd>One-minute backtests for every model</dd></div>
-        <div><dt><span id="proof-sessions">75</span> sessions</dt><dd>Forward record on recorded market ticks</dd></div>
+        <div><dt><span id="proof-sessions">75</span> sessions</dt><dd>Since September 2026: one model live on paper, two replayed</dd></div>
         <div><dt>8 tests</dt><dd><a href="research.html#tests">Attempts to break the results</a></dd></div>
         <div><dt>Paper only</dt><dd>Every fill is simulated, with fees and slippage</dd></div>
       </dl>
@@ -169,20 +169,20 @@
     <section class="section notes-teaser" id="research" aria-labelledby="teaser-title">
       <div class="wrap">
         <header class="section-heading split" data-reveal>
-          <div><p class="kicker">Research notes</p><h2 id="teaser-title">The work behind the numbers</h2></div>
-          <div class="teaser-intro"><p>Eight attempts to break the results, a stress lab for your own assumptions, and an open account of where the evidence is still thin. The strategy logic stays private; the reasoning does not.</p><a class="button primary" href="research.html">Read the research notes <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
+          <div><p class="kicker">Research notes</p><h2 id="teaser-title">Can an agent trade options on its own?</h2></div>
+          <div class="teaser-intro"><p>What was tested, what held and what did not. How the agents decide stays private.</p><a class="button primary" href="research.html">Read the research notes <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
         </header>
         <div class="teaser-grid" id="notes-teaser" data-reveal>
           <figure class="chart-card teaser-figure" id="teaser-figure" aria-labelledby="teaser-figure-title">
-            <div class="chart-head"><h3 id="teaser-figure-title">Is the forward record in line with the backtest?</h3><span class="chart-unit">Share of starting capital</span></div>
+            <div class="chart-head"><h3 id="teaser-figure-title">Does the newer record look like the backtest?</h3><span class="chart-unit">Share of starting capital</span></div>
             <div class="analysis-plot" id="teaser-chart"></div>
             <figcaption><span class="analysis-legend"><span><i class="swatch line-key" id="teaser-key"></i><span data-teaser="coneName">Forward record</span></span><span><i class="swatch fan-inner-key"></i>Middle half</span><span><i class="swatch fan-outer-key"></i>90% of paths</span><span><i class="swatch fan-mid-key"></i>Median</span></span></figcaption>
             <p id="teaser-reading" class="chart-reading" aria-live="polite">Drawing the range from the published daily results…</p>
           </figure>
           <div class="teaser-cards">
-          <a class="teaser-card" href="research.html#f3"><span class="teaser-label">Is there an edge?</span><strong data-teaser="tstat">—</strong><span data-teaser="tstatText">Five-year t-statistic, read against the stricter bar used when several strategies have been tried.</span></a>
-          <a class="teaser-card" href="research.html#test-4"><span class="teaser-label">How fragile is it?</span><strong data-teaser="erase">—</strong><span data-teaser="eraseText">Best sessions that account for the whole five-year profit.</span></a>
-          <a class="teaser-card" href="research.html#test-3"><span class="teaser-label">Is the risk understated?</span><strong data-teaser="deeper">—</strong><span data-teaser="deeperText">Share of resampled histories with a deeper drawdown than the one recorded.</span></a>
+          <a class="teaser-card" href="research.html#f3"><span class="teaser-label">Was it just luck?</span><strong data-teaser="tstat">—</strong><span data-teaser="tstatText">Five-year t-statistic, read against the stricter bar used when several strategies have been tried.</span></a>
+          <a class="teaser-card" href="research.html#test-4"><span class="teaser-label">How many days made the money?</span><strong data-teaser="erase">—</strong><span data-teaser="eraseText">Best sessions that account for the whole five-year profit.</span></a>
+          <a class="teaser-card" href="research.html#test-3"><span class="teaser-label">Could it have gone worse?</span><strong data-teaser="deeper">—</strong><span data-teaser="deeperText">Share of resampled histories with a deeper drawdown than the one recorded.</span></a>
           </div>
         </div>
       </div>

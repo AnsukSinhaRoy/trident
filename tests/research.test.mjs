@@ -48,9 +48,9 @@ test('all tick accounts reconcile through the same session and keep their capita
   assert.equal(selectAgent(ledger, null).key, 'trident-2');
   const accounts = [];
   for (const [key, capital, count, previous, close, latestCount, net] of [
-    ['trident-1', 500000, 175, 1017106.88, 1027518.90, 3, 10412.02],
-    ['trident-2', 500000, 134, 1177036.43, 1163081.42, 3, -13955.01],
-    ['kestrel-1', 1500000, 161, 2081811.04, 2067856.03, 3, -13955.01]
+    ['trident-1', 500000, 175, 1017200, 1027600, 3, 10400],
+    ['trident-2', 500000, 134, 1177100, 1163100, 3, -14000],
+    ['kestrel-1', 1500000, 161, 2081700, 2067700, 3, -14000]
   ]) {
     const profile = calculatePerformance(selectAgent(ledger, key));
     const account = paperAccount(profile);
@@ -85,7 +85,8 @@ test('the public archive withholds everything that could identify a trade', () =
     assert.equal(profile.totals.charges % 100, 0);
     assert.ok(Math.abs(profile.totals.gross - profile.totals.charges - netTotal(profile.trades)) < 0.01);
   }
-  assert.equal(readAgents(text).find(a => a.key === 'kestrel-1').shared['trident-2'], 132);
+  assert.ok(!('sharedTrades' in archive));
+  assert.ok(archive.profiles.every(p => p.trades.every(t => t.net % 100 === 0)), 'results are rounded');
 });
 
 test('public export contains only account aggregates and ordered daily closing values', () => {
@@ -135,7 +136,7 @@ test('comparison curves preserve rupee balances across different capital bases',
 
 test('ledger net totals follow filters', () => {
   const kestrel = calculatePerformance(selectAgent(readAgents(data('portfolio')), 'kestrel-1'));
-  assert.equal(netTotal(kestrel.trades.filter(t => t.day === '2026-12-16')), -11807.94);
-  assert.equal(netTotal(kestrel.trades), 567856.03);
+  assert.equal(netTotal(kestrel.trades.filter(t => t.day === '2026-12-16')), -11800);
+  assert.equal(netTotal(kestrel.trades), 567700);
   assert.equal(netTotal([]), 0);
 });

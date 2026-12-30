@@ -35,18 +35,24 @@ class Redaction(unittest.TestCase):
         for word in ("strike", "expiry", "fills", "price", "lots", "23800", "23900"):
             self.assertNotIn(word, text)
 
-    def test_net_is_exact_and_in_closing_order(self):
-        self.assertEqual([t["net"] for t in self.out["profiles"][0]["trades"]], [-155.0, 435.25])
+    def test_net_is_rounded_and_in_closing_order(self):
+        self.assertEqual([t["net"] for t in self.out["profiles"][0]["trades"]], [-200, 400])
 
     def test_totals_are_rounded_and_reconcile(self):
         totals = self.out["profiles"][0]["totals"]
         self.assertEqual(totals["charges"], 100)
-        self.assertAlmostEqual(totals["gross"] - totals["charges"], 280.25)
+        self.assertAlmostEqual(totals["gross"] - totals["charges"], 200)
         self.assertEqual(totals["itemised"], 2)
         self.assertAlmostEqual(sum(totals["chargeMix"].values()), 1, delta=.004)
 
-    def test_shared_trades_are_counted_before_redaction(self):
-        self.assertEqual(self.out["sharedTrades"], [dict(a="a", b="b", count=1)])
+    def test_overlap_between_models_is_withheld(self):
+        self.assertNotIn("sharedTrades", self.out)
+
+    def test_marks_are_rounded(self):
+        p = profile("a", [])
+        p["sessions"][0]["marks"] = dict(high=2028.59, low=-9092.91, drawdown=-11121.5)
+        marks = redact([p])["profiles"][0]["sessions"][0]["marks"]
+        self.assertEqual(marks, dict(high=2000, low=-9100, drawdown=-11100))
 
 
 if __name__ == "__main__":
